@@ -8,6 +8,7 @@ import {
   EditorView,
   GutterMarker,
   gutter,
+  placeholder,
   type DecorationSet,
 } from '@codemirror/view';
 import { RangeSetBuilder, StateEffect, StateField } from '@codemirror/state';
@@ -33,6 +34,7 @@ export interface ConfigEditorProps {
   highlightNonce: number;
   theme: 'dark' | 'light';
   onFormatOrReset?: () => void;
+  resetLabel?: string;
   ruleCount: number;
 }
 
@@ -316,32 +318,32 @@ const nginxLanguage = StreamLanguage.define({
 
 const darkHighlightStyle = HighlightStyle.define([
   { tag: tags.comment, color: '#71717A', fontStyle: 'italic' },
-  { tag: tags.keyword, color: '#818CF8', fontWeight: '500' },
-  { tag: [tags.string, tags.special(tags.string)], color: '#34D399' },
-  { tag: tags.link, color: '#38BDF8', textDecoration: 'underline' },
+  { tag: tags.keyword, color: '#60A5FA', fontWeight: '500' },
+  { tag: [tags.string, tags.special(tags.string)], color: '#4ADE80' },
+  { tag: tags.link, color: '#60A5FA', textDecoration: 'underline' },
   { tag: [tags.number, tags.atom], color: '#FBBF24', fontWeight: '600' },
-  { tag: [tags.propertyName, tags.attributeName], color: '#67E8F9' },
-  { tag: [tags.variableName, tags.regexp], color: '#22D3EE' },
-  { tag: tags.operator, color: '#F472B6' },
-  { tag: tags.bool, color: '#F59E0B' },
+  { tag: [tags.propertyName, tags.attributeName], color: '#93C5FD' },
+  { tag: [tags.variableName, tags.regexp], color: '#38BDF8' },
+  { tag: tags.operator, color: '#A1A1AA' },
+  { tag: tags.bool, color: '#FBBF24' },
   { tag: tags.null, color: '#A1A1AA' },
   { tag: tags.punctuation, color: '#71717A' },
-  { tag: tags.invalid, color: '#FB7185' },
+  { tag: tags.invalid, color: '#F87171' },
 ]);
 
 const lightHighlightStyle = HighlightStyle.define([
   { tag: tags.comment, color: '#71717A', fontStyle: 'italic' },
-  { tag: tags.keyword, color: '#4F46E5', fontWeight: '500' },
-  { tag: [tags.string, tags.special(tags.string)], color: '#059669' },
-  { tag: tags.link, color: '#0284C7', textDecoration: 'underline' },
-  { tag: [tags.number, tags.atom], color: '#D97706', fontWeight: '600' },
-  { tag: [tags.propertyName, tags.attributeName], color: '#0E7490' },
-  { tag: [tags.variableName, tags.regexp], color: '#0891B2' },
-  { tag: tags.operator, color: '#DB2777' },
-  { tag: tags.bool, color: '#D97706' },
+  { tag: tags.keyword, color: '#1D4ED8', fontWeight: '500' },
+  { tag: [tags.string, tags.special(tags.string)], color: '#15803D' },
+  { tag: tags.link, color: '#1D4ED8', textDecoration: 'underline' },
+  { tag: [tags.number, tags.atom], color: '#B45309', fontWeight: '600' },
+  { tag: [tags.propertyName, tags.attributeName], color: '#0369A1' },
+  { tag: [tags.variableName, tags.regexp], color: '#1D4ED8' },
+  { tag: tags.operator, color: '#52525B' },
+  { tag: tags.bool, color: '#B45309' },
   { tag: tags.null, color: '#52525B' },
   { tag: tags.punctuation, color: '#71717A' },
-  { tag: tags.invalid, color: '#E11D48' },
+  { tag: tags.invalid, color: '#B91C1C' },
 ]);
 
 function createEditorTheme(isDark: boolean) {
@@ -350,72 +352,76 @@ function createEditorTheme(isDark: boolean) {
       '&': {
         height: '100%',
         backgroundColor: isDark ? '#000000' : '#FFFFFF',
-        color: isDark ? '#FFFFFF' : '#09090B',
+        color: isDark ? '#FAFAFA' : '#09090B',
         fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
-        fontSize: '12.5px',
+        fontSize: '13px',
       },
       '.cm-scroller': {
         fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
-        lineHeight: '1.65',
+        lineHeight: '1.6',
         overflow: 'auto',
         backgroundColor: isDark ? '#000000' : '#FFFFFF',
       },
       '.cm-content': {
         padding: '10px 0',
-        caretColor: '#6366F1',
+        caretColor: isDark ? '#FAFAFA' : '#09090B',
+      },
+      '.cm-placeholder': {
+        color: '#71717A',
+        fontStyle: 'normal',
       },
       '.cm-line': {
-        padding: '0 18px 0 8px',
+        padding: '0 16px 0 8px',
         whiteSpace: 'pre',
-        transition: 'background-color 180ms ease',
+        transition: 'background-color 140ms ease',
       },
       '.cm-gutters': {
         backgroundColor: isDark ? '#000000' : '#FFFFFF',
-        color: isDark ? '#71717A' : '#71717A',
-        borderRight: `1px solid ${isDark ? '#1F1F23' : '#E4E4E7'}`,
-        fontSize: '11.5px',
-        paddingLeft: '6px',
+        color: '#71717A',
+        borderRight: `1px solid ${isDark ? '#1F1F23' : '#E5E7EB'}`,
+        fontSize: '12px',
+        paddingLeft: '4px',
       },
       '.cm-lineNumbers .cm-gutterElement': {
-        padding: '0 8px 0 12px',
-        minWidth: '44px',
+        padding: '0 8px 0 10px',
+        minWidth: '40px',
         textAlign: 'right',
         boxSizing: 'border-box',
       },
       '.cm-activeLine': {
-        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.035)' : 'rgba(9, 9, 11, 0.03)',
+        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(9, 9, 11, 0.025)',
       },
       '.cm-activeLineGutter': {
-        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(9, 9, 11, 0.045)',
-        color: isDark ? '#FFFFFF' : '#09090B',
+        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(9, 9, 11, 0.04)',
+        color: isDark ? '#FAFAFA' : '#09090B',
       },
       '&.cm-focused .cm-cursor': {
-        borderLeftColor: '#6366F1',
+        borderLeftColor: isDark ? '#FAFAFA' : '#09090B',
         borderLeftWidth: '1.5px',
       },
       '&.cm-focused .cm-selectionBackground, ::selection': {
-        backgroundColor: isDark ? 'rgba(99, 102, 241, 0.25) !important' : 'rgba(99, 102, 241, 0.16) !important',
+        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.16) !important' : 'rgba(24, 24, 27, 0.1) !important',
       },
       '.cm-selectionMatch': {
-        backgroundColor: isDark ? 'rgba(99, 102, 241, 0.14)' : 'rgba(99, 102, 241, 0.1)',
+        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(24, 24, 27, 0.06)',
       },
       '.rt-diag-gutter': {
-        width: '20px',
-        minWidth: '20px',
+        width: '18px',
+        minWidth: '18px',
         marginRight: '2px',
       },
       '.rt-diag-marker-wrap': {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        width: '20px',
+        width: '18px',
         height: '100%',
         cursor: 'help',
       },
       '.rt-diag-dot': {
         display: 'inline-block',
-        width: '7px',
-        height: '7px',
+        width: '6px',
+        height: '6px',
         borderRadius: '9999px',
         transition: 'transform 120ms ease',
       },
@@ -423,58 +429,61 @@ function createEditorTheme(isDark: boolean) {
         transform: 'scale(1.3)',
       },
       '.rt-diag-dot--error': {
-        backgroundColor: '#F43F5E',
-        boxShadow: '0 0 0 2px rgba(244, 63, 94, 0.24)',
+        backgroundColor: '#B91C1C',
       },
       '.rt-diag-dot--loop': {
+        backgroundColor: isDark ? '#F87171' : '#B91C1C',
         animation: 'rt-dot-pulse 1.6s ease-in-out infinite',
       },
       '.rt-diag-dot--warning': {
-        backgroundColor: '#F59E0B',
-        boxShadow: '0 0 0 2px rgba(245, 158, 11, 0.22)',
+        backgroundColor: isDark ? '#FBBF24' : '#B45309',
       },
       '.rt-diag-dot--info': {
-        backgroundColor: '#06B6D4',
-        boxShadow: '0 0 0 2px rgba(6, 182, 212, 0.22)',
+        backgroundColor: isDark ? '#60A5FA' : '#1D4ED8',
       },
       '.rt-cm-loop-line': {
-        backgroundColor: isDark ? 'rgba(244, 63, 94, 0.11) !important' : 'rgba(244, 63, 94, 0.08) !important',
-        boxShadow: 'inset 2px 0 0 0 #F43F5E',
+        backgroundColor: isDark ? '#450A0A !important' : '#FEF2F2 !important',
+        boxShadow: `inset 2px 0 0 0 ${isDark ? '#F87171' : '#B91C1C'}`,
       },
       '.rt-cm-error-line': {
-        backgroundColor: isDark ? 'rgba(244, 63, 94, 0.065)' : 'rgba(244, 63, 94, 0.045)',
-        boxShadow: 'inset 2px 0 0 0 rgba(244, 63, 94, 0.6)',
+        backgroundColor: isDark ? 'rgba(69, 10, 10, 0.7)' : 'rgba(254, 242, 242, 0.85)',
+        boxShadow: `inset 2px 0 0 0 ${isDark ? '#F87171' : '#B91C1C'}`,
       },
       '.rt-cm-warning-line': {
-        backgroundColor: isDark ? 'rgba(245, 158, 11, 0.055)' : 'rgba(245, 158, 11, 0.04)',
-        boxShadow: 'inset 2px 0 0 0 rgba(245, 158, 11, 0.5)',
+        backgroundColor: isDark ? 'rgba(69, 26, 3, 0.55)' : 'rgba(255, 251, 235, 0.85)',
+        boxShadow: `inset 2px 0 0 0 ${isDark ? '#FBBF24' : '#B45309'}`,
       },
       '.rt-cm-jump-a': {
-        animation: 'rt-jump-pulse-a 1.4s ease-out forwards',
-        boxShadow: 'inset 2.5px 0 0 0 #6366F1',
+        animation: 'rt-jump-pulse-a 1.2s ease-out forwards',
+        boxShadow: `inset 2.5px 0 0 0 ${isDark ? '#FAFAFA' : '#18181B'}`,
       },
       '.rt-cm-jump-b': {
-        animation: 'rt-jump-pulse-b 1.4s ease-out forwards',
-        boxShadow: 'inset 2.5px 0 0 0 #6366F1',
+        animation: 'rt-jump-pulse-b 1.2s ease-out forwards',
+        boxShadow: `inset 2.5px 0 0 0 ${isDark ? '#FAFAFA' : '#18181B'}`,
       },
       '@keyframes rt-dot-pulse': {
-        '0%, 100%': { opacity: 1, boxShadow: '0 0 0 2px rgba(244, 63, 94, 0.24)' },
-        '50%': { opacity: 0.72, boxShadow: '0 0 0 4px rgba(244, 63, 94, 0.12)' },
+        '0%, 100%': { opacity: 1 },
+        '50%': { opacity: 0.45 },
       },
       '@keyframes rt-jump-pulse-a': {
-        '0%': { backgroundColor: isDark ? 'rgba(99, 102, 241, 0.30)' : 'rgba(99, 102, 241, 0.22)' },
-        '55%': { backgroundColor: isDark ? 'rgba(99, 102, 241, 0.16)' : 'rgba(99, 102, 241, 0.12)' },
-        '100%': { backgroundColor: isDark ? 'rgba(99, 102, 241, 0.08)' : 'rgba(99, 102, 241, 0.06)' },
+        '0%': { backgroundColor: isDark ? 'rgba(250, 250, 250, 0.16)' : 'rgba(24, 24, 27, 0.10)' },
+        '100%': { backgroundColor: isDark ? 'rgba(250, 250, 250, 0.04)' : 'rgba(24, 24, 27, 0.03)' },
       },
       '@keyframes rt-jump-pulse-b': {
-        '0%': { backgroundColor: isDark ? 'rgba(99, 102, 241, 0.30)' : 'rgba(99, 102, 241, 0.22)' },
-        '55%': { backgroundColor: isDark ? 'rgba(99, 102, 241, 0.16)' : 'rgba(99, 102, 241, 0.12)' },
-        '100%': { backgroundColor: isDark ? 'rgba(99, 102, 241, 0.08)' : 'rgba(99, 102, 241, 0.06)' },
+        '0%': { backgroundColor: isDark ? 'rgba(250, 250, 250, 0.16)' : 'rgba(24, 24, 27, 0.10)' },
+        '100%': { backgroundColor: isDark ? 'rgba(250, 250, 250, 0.04)' : 'rgba(24, 24, 27, 0.03)' },
       },
     },
     { dark: isDark },
   );
 }
+
+const PLACEHOLDER_BY_PLATFORM: Record<Platform, string> = {
+  netlify: '# Paste Netlify/Cloudflare _redirects rules here...\n# e.g. /old  /new  301\n# or click Samples above to explore.',
+  vercel: '{\n  // Paste vercel.json redirects/rewrites here\n  // or click Samples above to explore.\n}',
+  nextjs: '// Paste next.config.ts redirects/rewrites here\n// or click Samples above to explore.',
+  nginx: '# Paste nginx.conf server / location rules here...\n# or click Samples above to explore.',
+};
 
 export function ConfigEditor({
   platform,
@@ -486,6 +495,7 @@ export function ConfigEditor({
   highlightNonce,
   theme,
   onFormatOrReset,
+  resetLabel = 'Reset',
   ruleCount,
 }: ConfigEditorProps) {
   const editorRef = useRef<ReactCodeMirrorRef>(null);
@@ -558,6 +568,7 @@ export function ConfigEditor({
       langExt,
       syntaxHighlighting(isDark ? darkHighlightStyle : lightHighlightStyle),
       createEditorTheme(isDark),
+      placeholder(PLACEHOLDER_BY_PLATFORM[platform]),
       annotationsField,
       lineDecorationsField,
       diagnosticGutterExtension,
@@ -630,39 +641,39 @@ export function ConfigEditor({
   return (
     <section
       aria-label="Route configuration editor"
-      className="flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden bg-white dark:bg-black"
+      className="flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden bg-[var(--bg-canvas)]"
     >
-      {/* Crisp Liquid Glass Header Strip */}
-      <div className="lg-surface flex flex-wrap items-center justify-between gap-2 border-b border-[#e4e4e7] px-3 py-2 dark:border-[#1f1f23]">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="lg-pill inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 font-mono text-[11.5px] font-medium text-zinc-950 dark:text-white">
-            <FileCode2 className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+      {/* Flat Header Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-[11.5px] font-medium text-[var(--text-primary)]">
+            <FileCode2 className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
             <span>{meta.filename}</span>
           </div>
-          <span className="hidden font-mono text-[11px] text-zinc-600 sm:inline dark:text-zinc-400">
-            {lineCount} lines · {ruleCount} {ruleCount === 1 ? 'rule' : 'rules'}
+          <span className="hidden font-mono text-[11px] text-[var(--text-muted)] sm:inline">
+            {value.length === 0 ? 'empty' : `${lineCount} lines · ${ruleCount} ${ruleCount === 1 ? 'rule' : 'rules'}`}
           </span>
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Inline Severity Legend */}
-          <div className="lg-pill flex items-center gap-2 rounded-full border px-2.5 py-0.5 text-[11px] font-mono">
+          {/* Diagnostic Summary Counts */}
+          <div className="flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2.5 py-0.5 font-mono text-[11px]">
             <span
-              className={`inline-flex items-center gap-1 ${counts.errors > 0 ? 'text-rose-700 dark:text-rose-400' : 'text-zinc-500 dark:text-zinc-500'}`}
+              className={`inline-flex items-center gap-1 ${counts.errors > 0 ? 'text-[var(--status-err)]' : 'text-[var(--text-muted)]'}`}
               title={`${counts.errors} error${counts.errors === 1 ? '' : 's'}`}
             >
               <AlertCircle className="h-3 w-3" />
               {counts.errors}
             </span>
             <span
-              className={`inline-flex items-center gap-1 ${counts.warnings > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-zinc-500 dark:text-zinc-500'}`}
+              className={`inline-flex items-center gap-1 ${counts.warnings > 0 ? 'text-[var(--status-warn)]' : 'text-[var(--text-muted)]'}`}
               title={`${counts.warnings} warning${counts.warnings === 1 ? '' : 's'}`}
             >
               <AlertTriangle className="h-3 w-3" />
               {counts.warnings}
             </span>
             <span
-              className={`inline-flex items-center gap-1 ${counts.info > 0 ? 'text-cyan-700 dark:text-cyan-400' : 'text-zinc-500 dark:text-zinc-500'}`}
+              className={`inline-flex items-center gap-1 ${counts.info > 0 ? 'text-[var(--status-info)]' : 'text-[var(--text-muted)]'}`}
               title={`${counts.info} info note${counts.info === 1 ? '' : 's'}`}
             >
               <Info className="h-3 w-3" />
@@ -674,18 +685,18 @@ export function ConfigEditor({
             <button
               type="button"
               onClick={onFormatOrReset}
-              className="inline-flex items-center gap-1 rounded-md border border-[#e4e4e7] bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-950 dark:border-[#27272a] dark:bg-black dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-white"
-              title="Format or reset configuration"
+              className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2 text-[11.5px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              title={`${resetLabel} configuration`}
             >
               <RotateCcw className="h-3 w-3" />
-              <span className="hidden sm:inline">Reset</span>
+              <span className="hidden sm:inline">{resetLabel}</span>
             </button>
           )}
         </div>
       </div>
 
       {/* CodeMirror Body */}
-      <div className="relative min-h-0 flex-1 overflow-hidden bg-white dark:bg-black">
+      <div className="relative min-h-0 flex-1 overflow-hidden bg-[var(--bg-canvas)]">
         <CodeMirror
           ref={editorRef}
           value={value}
@@ -713,24 +724,24 @@ export function ConfigEditor({
         />
       </div>
 
-      {/* Liquid Glass Footer / Privacy Strip */}
-      <div className="lg-surface flex min-w-0 items-center justify-between gap-2 overflow-hidden border-t border-[#e4e4e7] px-3 py-1.5 text-[11px] dark:border-[#1f1f23]">
-        <div className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-zinc-600 dark:text-zinc-400">
-          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500" />
+      {/* Single-line Legend Footer */}
+      <div className="flex min-w-0 items-center justify-between gap-2 overflow-hidden border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-1.5 text-[11px]">
+        <div className="flex shrink-0 items-center gap-3 whitespace-nowrap text-[var(--text-secondary)]">
+          <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--status-err)]" />
             Loop / Error
           </span>
-          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+          <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--status-warn)]" />
             Warning
           </span>
-          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-500" />
+          <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--status-info)]" />
             Info
           </span>
         </div>
 
-        <div className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-medium text-emerald-700 dark:text-emerald-400">
+        <div className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-medium text-[var(--status-ok)]">
           <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
           <span>100% local</span>
           <span className="hidden xl:inline">· never leaves browser</span>

@@ -18,19 +18,20 @@ export interface UrlTesterBarProps {
   onUrlChange: (url: string) => void;
   onSubmitUrl?: (url: string) => void;
   trace: TraceResult;
+  hasUrl?: boolean;
   onResetUrl?: () => void;
   quickUrls?: QuickTestUrl[];
 }
 
 const QUICK_CHIP_TONE: Record<NonNullable<QuickTestUrl['tone']>, string> = {
   emerald:
-    'border-emerald-500/25 bg-emerald-500/8 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300',
+    'border-[var(--status-ok)]/25 bg-[var(--status-ok-bg)] text-[var(--status-ok)] hover:border-[var(--status-ok)]/45',
   amber:
-    'border-amber-500/25 bg-amber-500/8 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300',
+    'border-[var(--status-warn)]/25 bg-[var(--status-warn-bg)] text-[var(--status-warn)] hover:border-[var(--status-warn)]/45',
   rose:
-    'border-rose-500/25 bg-rose-500/8 text-rose-700 hover:bg-rose-500/15 dark:text-rose-300',
+    'border-[var(--status-err)]/25 bg-[var(--status-err-bg)] text-[var(--status-err)] hover:border-[var(--status-err)]/45',
   cyan:
-    'border-cyan-500/25 bg-cyan-500/8 text-cyan-700 hover:bg-cyan-500/15 dark:text-cyan-300',
+    'border-[var(--status-info)]/25 bg-[var(--status-info-bg)] text-[var(--status-info)] hover:border-[var(--status-info)]/45',
 };
 
 interface OutcomeStyle {
@@ -50,27 +51,27 @@ function getOutcomeStyle(
       return {
         label: 'Infinite Loop',
         statusClass:
-          'border-rose-500/35 bg-rose-500/12 text-rose-600 dark:text-rose-400',
+          'border-[var(--status-err)]/30 bg-[var(--status-err-bg)] text-[var(--status-err)]',
         pillClass:
-          'border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-300',
+          'border-[var(--status-err)]/25 bg-[var(--status-err-bg)] text-[var(--status-err)]',
         Icon: AlertOctagon,
       };
     case 'max-hops':
       return {
         label: 'Max Hops',
         statusClass:
-          'border-rose-500/35 bg-rose-500/12 text-rose-600 dark:text-rose-400',
+          'border-[var(--status-err)]/30 bg-[var(--status-err-bg)] text-[var(--status-err)]',
         pillClass:
-          'border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-300',
+          'border-[var(--status-err)]/25 bg-[var(--status-err-bg)] text-[var(--status-err)]',
         Icon: AlertOctagon,
       };
     case 'external-redirect':
       return {
         label: 'External',
         statusClass:
-          'border-amber-500/35 bg-amber-500/12 text-amber-600 dark:text-amber-400',
+          'border-[var(--status-warn)]/30 bg-[var(--status-warn-bg)] text-[var(--status-warn)]',
         pillClass:
-          'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+          'border-[var(--status-warn)]/25 bg-[var(--status-warn-bg)] text-[var(--status-warn)]',
         Icon: ExternalLink,
       };
     case 'final-match':
@@ -78,9 +79,9 @@ function getOutcomeStyle(
         return {
           label: 'Error Status',
           statusClass:
-            'border-rose-500/35 bg-rose-500/12 text-rose-600 dark:text-rose-400',
+            'border-[var(--status-err)]/30 bg-[var(--status-err-bg)] text-[var(--status-err)]',
           pillClass:
-            'border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-300',
+            'border-[var(--status-err)]/25 bg-[var(--status-err-bg)] text-[var(--status-err)]',
           Icon: AlertOctagon,
         };
       }
@@ -88,9 +89,9 @@ function getOutcomeStyle(
         return {
           label: 'Redirect Chain',
           statusClass:
-            'border-amber-500/35 bg-amber-500/12 text-amber-600 dark:text-amber-400',
+            'border-[var(--status-warn)]/30 bg-[var(--status-warn-bg)] text-[var(--status-warn)]',
           pillClass:
-            'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+            'border-[var(--status-warn)]/25 bg-[var(--status-warn-bg)] text-[var(--status-warn)]',
           Icon: ArrowRightLeft,
         };
       }
@@ -98,18 +99,18 @@ function getOutcomeStyle(
         return {
           label: 'Redirect',
           statusClass:
-            'border-amber-500/35 bg-amber-500/12 text-amber-600 dark:text-amber-400',
+            'border-[var(--status-warn)]/30 bg-[var(--status-warn-bg)] text-[var(--status-warn)]',
           pillClass:
-            'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+            'border-[var(--status-warn)]/25 bg-[var(--status-warn-bg)] text-[var(--status-warn)]',
           Icon: ArrowRightLeft,
         };
       }
       return {
         label: 'Clean Match',
         statusClass:
-          'border-emerald-500/35 bg-emerald-500/12 text-emerald-600 dark:text-emerald-400',
+          'border-[var(--status-ok)]/30 bg-[var(--status-ok-bg)] text-[var(--status-ok)]',
         pillClass:
-          'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+          'border-[var(--status-ok)]/25 bg-[var(--status-ok-bg)] text-[var(--status-ok)]',
         Icon: CheckCircle2,
       };
     case 'passthrough':
@@ -117,9 +118,9 @@ function getOutcomeStyle(
       return {
         label: 'Passthrough',
         statusClass:
-          'border-[var(--rt-border)] bg-[var(--rt-panel-elevated)] text-[var(--rt-muted)]',
+          'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]',
         pillClass:
-          'border-[var(--rt-border)] bg-[var(--rt-panel-elevated)] text-[var(--rt-muted)]',
+          'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]',
         Icon: Globe,
       };
   }
@@ -130,6 +131,7 @@ export function UrlTesterBar({
   onUrlChange,
   onSubmitUrl,
   trace,
+  hasUrl = url.trim().length > 0,
   onResetUrl,
   quickUrls,
 }: UrlTesterBarProps) {
@@ -150,21 +152,22 @@ export function UrlTesterBar({
   const handleFormSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const cleaned = url.trim();
+    if (!cleaned) return;
     if (cleaned !== url) {
       onUrlChange(cleaned);
     }
-    onSubmitUrl?.(cleaned || '/');
+    onSubmitUrl?.(cleaned);
   };
 
   return (
     <div className="flex w-full flex-col gap-2">
       <div className="flex w-full shrink-0 flex-wrap items-center gap-2">
-        {/* Monospace URL input form with single Enter button */}
+        {/* Monospace URL input form */}
         <form
           onSubmit={handleFormSubmit}
-          className="lg-code-well rt-focus-glow flex min-w-0 flex-1 basis-[210px] items-center gap-1.5 rounded-xl border py-1 pl-2.5 pr-1 transition-[border-color,box-shadow] duration-150"
+          className="rt-focus-glow flex min-w-0 flex-1 basis-[210px] items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-1 pl-2.5 pr-1 transition-[border-color,box-shadow] duration-150"
         >
-          <span className="shrink-0 rounded bg-indigo-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-[0.04em] text-indigo-700 dark:text-indigo-300">
+          <span className="shrink-0 rounded border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-[0.04em] text-[var(--text-secondary)]">
             GET
           </span>
           <input
@@ -175,16 +178,16 @@ export function UrlTesterBar({
             autoComplete="off"
             enterKeyHint="go"
             aria-label="Test request URL"
-            placeholder="https://myapp.com/path/to/test?query=1"
-            className="w-full min-w-0 bg-transparent font-mono text-[12.5px] text-[var(--rt-text)] placeholder:text-zinc-500 focus:outline-none dark:placeholder:text-zinc-500"
+            placeholder="https://example.com/path/to/test"
+            className="w-full min-w-0 bg-transparent font-mono text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
           {onResetUrl && (
             <button
               type="button"
               onClick={onResetUrl}
-              title="Reset to sample test URL"
-              aria-label="Reset to sample test URL"
-              className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white"
+              title="Clear URL"
+              aria-label="Clear URL"
+              className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
             >
               <RotateCcw className="h-3 w-3" />
             </button>
@@ -192,52 +195,60 @@ export function UrlTesterBar({
           <button
             type="submit"
             title="Trace URL (Enter)"
-            aria-label="Enter URL to trace"
-            className="lg-active-lens inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-[11px] font-semibold text-indigo-700 transition-all hover:brightness-105 active:scale-[0.97] dark:text-indigo-100"
+            aria-label="Trace URL"
+            className="rt-btn-primary inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-md px-2.5 text-[11.5px] font-medium transition-colors"
           >
             <CornerDownLeft className="h-3 w-3 shrink-0" />
-            <span>Enter</span>
+            <span>Run</span>
           </button>
         </form>
 
         {/* Live evaluation telemetry pills */}
-        <div className="flex shrink-0 items-center gap-1.5 tabular-nums">
-          <span
-            className={`inline-flex h-7 items-center rounded-md border px-2 font-mono text-[11px] font-semibold tracking-[0.02em] ${meta.statusClass}`}
-            title="Final evaluated HTTP status"
-          >
-            {displayStatus}
-          </span>
+        {hasUrl ? (
+          <div className="flex shrink-0 items-center gap-1.5 tabular-nums">
+            <span
+              className={`inline-flex h-7 items-center rounded-full border px-2.5 font-mono text-[11px] font-semibold tracking-[0.02em] ${meta.statusClass}`}
+              title="Final evaluated HTTP status"
+            >
+              {displayStatus}
+            </span>
 
-          <span
-            className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[11px] font-medium ${meta.pillClass}`}
-          >
-            <OutcomeIcon className="h-3.5 w-3.5 shrink-0" />
-            <span className="whitespace-nowrap">{meta.label}</span>
-          </span>
+            <span
+              className={`inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11.5px] font-medium ${meta.pillClass}`}
+            >
+              <OutcomeIcon className="h-3.5 w-3.5 shrink-0" />
+              <span className="whitespace-nowrap">{meta.label}</span>
+            </span>
 
-          <span
-            className="hidden h-7 items-center gap-1 rounded-md border border-[#e4e4e7] bg-white px-2 font-mono text-[11px] font-medium text-zinc-700 sm:inline-flex dark:border-[#27272a] dark:bg-black dark:text-zinc-300"
-            title={`${hopCount} rule match${hopCount === 1 ? '' : 'es'}, ${trace.totalRedirects} redirect${trace.totalRedirects === 1 ? '' : 's'}`}
-          >
-            <GitBranch className="h-3 w-3 text-cyan-700 dark:text-cyan-400" />
-            {hopCount} {hopCount === 1 ? 'hop' : 'hops'}
-          </span>
+            <span
+              className="hidden h-7 items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 font-mono text-[11px] font-medium text-[var(--text-secondary)] sm:inline-flex"
+              title={`${hopCount} rule match${hopCount === 1 ? '' : 'es'}, ${trace.totalRedirects} redirect${trace.totalRedirects === 1 ? '' : 's'}`}
+            >
+              <GitBranch className="h-3 w-3 text-[var(--status-info)]" />
+              {hopCount} {hopCount === 1 ? 'hop' : 'hops'}
+            </span>
 
-          <span
-            className="hidden h-7 items-center gap-1 rounded-md border border-[#e4e4e7] bg-white px-2 font-mono text-[11px] font-medium text-zinc-700 md:inline-flex dark:border-[#27272a] dark:bg-black dark:text-zinc-300"
-            title="Client-side trace evaluation time"
-          >
-            <Clock className="h-3 w-3" />
-            {formattedTime}
-          </span>
-        </div>
+            <span
+              className="hidden h-7 items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 font-mono text-[11px] font-medium text-[var(--text-secondary)] md:inline-flex"
+              title="Client-side trace evaluation time"
+            >
+              <Clock className="h-3 w-3" />
+              {formattedTime}
+            </span>
+          </div>
+        ) : (
+          <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
+            <span className="inline-flex h-7 items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 font-mono text-[11px] font-medium text-[var(--text-muted)]">
+              Ready
+            </span>
+          </div>
+        )}
       </div>
 
-      {/* Quick-test URL chips */}
+      {/* Quick-test URL chips (only rendered when a sample is explicitly loaded) */}
       {quickUrls && quickUrls.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-600 dark:text-zinc-400">
+          <span className="mr-0.5 text-[11px] font-medium text-[var(--text-muted)]">
             Try:
           </span>
           {quickUrls.map((chip) => {
@@ -248,8 +259,8 @@ export function UrlTesterBar({
                 key={chip.label + chip.url}
                 type="button"
                 onClick={() => onUrlChange(chip.url)}
-                className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-medium transition-all ${toneCls} ${
-                  isActive ? 'ring-1 ring-indigo-500/45' : 'opacity-85 hover:opacity-100'
+                className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${toneCls} ${
+                  isActive ? 'ring-1 ring-[var(--border-strong)]' : ''
                 }`}
                 title={chip.url}
               >

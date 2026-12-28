@@ -3,7 +3,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   Check,
   ChevronDown,
-  FileCode2,
   Moon,
   Search,
   Share2,
@@ -28,22 +27,22 @@ export interface TopBarProps {
   ruleCount: number;
 }
 
-const PLATFORMS: { id: Platform; label: string; short: string }[] = [
-  { id: 'netlify', label: 'Netlify / CF', short: 'Netlify' },
-  { id: 'vercel', label: 'Vercel', short: 'Vercel' },
-  { id: 'nextjs', label: 'Next.js', short: 'Next.js' },
-  { id: 'nginx', label: 'Nginx', short: 'Nginx' },
+const PLATFORMS: { id: Platform; label: string }[] = [
+  { id: 'netlify', label: 'Netlify' },
+  { id: 'vercel', label: 'Vercel' },
+  { id: 'nextjs', label: 'Next.js' },
+  { id: 'nginx', label: 'Nginx' },
 ];
 
 const PLATFORM_BADGE_CLASS: Record<Platform, string> = {
   netlify:
-    'text-cyan-700 bg-cyan-500/10 border-cyan-500/25 dark:text-cyan-300 dark:bg-cyan-500/10 dark:border-cyan-400/20',
+    'border-[var(--status-info)]/25 bg-[var(--status-info-bg)] text-[var(--status-info)]',
   vercel:
-    'text-zinc-700 bg-zinc-500/10 border-zinc-500/25 dark:text-zinc-200 dark:bg-zinc-400/10 dark:border-zinc-400/20',
+    'border-[var(--border-hairline)] bg-[var(--brand-primary-tint)] text-[var(--text-primary)]',
   nextjs:
-    'text-indigo-700 bg-indigo-500/10 border-indigo-500/25 dark:text-indigo-300 dark:bg-indigo-500/12 dark:border-indigo-400/25',
+    'border-[var(--border-hairline)] bg-[var(--brand-primary-tint)] text-[var(--text-primary)]',
   nginx:
-    'text-emerald-700 bg-emerald-500/10 border-emerald-500/25 dark:text-emerald-300 dark:bg-emerald-500/10 dark:border-emerald-400/20',
+    'border-[var(--status-ok)]/25 bg-[var(--status-ok-bg)] text-[var(--status-ok)]',
 };
 
 function RouteTraceMark() {
@@ -62,30 +61,30 @@ function RouteTraceMark() {
         width="22"
         height="22"
         rx="6"
-        className="fill-indigo-500/12 stroke-indigo-500/40 dark:fill-indigo-500/15 dark:stroke-indigo-400/35"
+        className="fill-[var(--brand-primary-tint)] stroke-[var(--border-strong)]"
         strokeWidth="1"
       />
       <path
         d="M6.5 16.5H9.5C11.157 16.5 12 15.657 12 14V10C12 8.343 12.843 7.5 14.5 7.5H17.5"
-        className="stroke-indigo-600 dark:stroke-indigo-400"
+        className="stroke-[var(--text-primary)]"
         strokeWidth="1.7"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
         d="M15.2 5.4L17.6 7.5L15.2 9.6"
-        className="stroke-indigo-600 dark:stroke-indigo-400"
+        className="stroke-[var(--text-primary)]"
         strokeWidth="1.6"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
         d="M12 13.5C12 15.157 13.1 16.5 14.8 16.5H17.5"
-        className="stroke-emerald-600 dark:stroke-emerald-400"
+        className="stroke-[var(--status-ok)]"
         strokeWidth="1.5"
         strokeLinecap="round"
       />
-      <circle cx="6.5" cy="16.5" r="1.6" className="fill-cyan-600 dark:fill-cyan-400" />
+      <circle cx="6.5" cy="16.5" r="1.6" className="fill-[var(--text-primary)]" />
     </svg>
   );
 }
@@ -106,8 +105,6 @@ export function TopBar({
   const [copied, setCopied] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const copyTimerRef = useRef<number | null>(null);
-
-  const activeSample = samples.find((s) => s.id === activeSampleId) ?? null;
 
   const isMac =
     typeof navigator !== 'undefined' &&
@@ -151,28 +148,25 @@ export function TopBar({
   }
 
   return (
-    <header className="lg-surface relative z-40 flex w-full min-w-0 shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b border-[#e4e4e7] px-2.5 py-1.5 sm:h-12 sm:flex-nowrap sm:px-3 sm:py-0 dark:border-[#1f1f23]">
-      {/* Left: Brand mark + subtle rule count (no redundant error badges) */}
-      <div className="order-1 flex min-w-0 shrink items-center gap-2">
+    <header className="relative z-40 flex w-full min-w-0 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 md:h-14 md:flex-nowrap md:px-4 md:py-0">
+      {/* Left: Brand wordmark + rule count badge */}
+      <div className="order-1 flex min-w-0 shrink items-center gap-2.5">
         <div className="flex shrink-0 items-center gap-2 select-none">
           <RouteTraceMark />
-          <span className="whitespace-nowrap text-[14px] font-semibold tracking-[-0.03em] text-[var(--rt-text)]">
-            Route<span className="text-indigo-600 dark:text-indigo-400">Trace</span>
+          <span className="whitespace-nowrap text-[15px] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+            RouteTrace
           </span>
         </div>
 
-        <div className="hidden h-4 w-px shrink-0 bg-zinc-300/70 xl:block dark:bg-[#27272a]" aria-hidden="true" />
-
-        <span className="lg-pill hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium tabular-nums text-[var(--rt-muted)] xl:inline-flex">
-          <FileCode2 className="h-3 w-3 shrink-0 text-[var(--rt-subtle)]" />
+        <span className="hidden shrink-0 items-center whitespace-nowrap rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--text-secondary)] lg:inline-flex">
           {ruleCount} {ruleCount === 1 ? 'rule' : 'rules'}
         </span>
       </div>
 
-      {/* Center: Segmented Liquid Glass platform selector (own full-width row on mobile <640px) */}
+      {/* Center: Segmented platform switcher */}
       <nav
         aria-label="Target platform"
-        className="lg-pill order-3 flex w-full min-w-0 items-center gap-0.5 overflow-x-auto rounded-full border p-0.5 [scrollbar-width:none] sm:order-2 sm:w-auto sm:shrink [&::-webkit-scrollbar]:hidden"
+        className="order-3 flex w-full min-w-0 items-center gap-0.5 overflow-x-auto rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-1 [scrollbar-width:none] md:order-2 md:w-auto md:shrink [&::-webkit-scrollbar]:hidden"
       >
         {PLATFORMS.map((item) => {
           const isActive = platform === item.id;
@@ -182,29 +176,28 @@ export function TopBar({
               type="button"
               onClick={() => onPlatformChange(item.id)}
               aria-pressed={isActive}
-              className={`relative flex-1 shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-center text-[11px] font-medium tracking-[-0.01em] transition-colors whitespace-nowrap sm:flex-none sm:px-3 sm:text-[11.5px] ${
+              className={`relative flex-1 shrink-0 cursor-pointer whitespace-nowrap rounded-[7px] px-2.5 py-1 text-center text-[12px] font-medium tracking-[-0.01em] transition-colors md:flex-none md:px-3 ${
                 isActive
-                  ? 'text-[var(--rt-text)]'
-                  : 'text-[var(--rt-muted)] hover:text-[var(--rt-text)]'
+                  ? 'text-[var(--text-primary)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               {isActive && (
                 <motion.span
                   layoutId="rt-platform-pill"
-                  transition={{ type: 'spring', stiffness: 460, damping: 32, mass: 0.8 }}
-                  className="lg-active-lens absolute inset-0 rounded-full"
+                  transition={{ type: 'spring', stiffness: 480, damping: 34, mass: 0.7 }}
+                  className="lg-active-lens absolute inset-0 rounded-[7px]"
                 />
               )}
-              <span className="relative z-10 hidden xl:inline">{item.label}</span>
-              <span className="relative z-10 xl:hidden">{item.short}</span>
+              <span className="relative z-10">{item.label}</span>
             </button>
           );
         })}
       </nav>
 
-      {/* Right: Samples dropdown, Cmd+K, Theme, Share */}
-      <div className="order-2 flex min-w-0 shrink-0 items-center gap-1 sm:order-3 sm:gap-1.5">
-        {/* Load Broken Sample dropdown */}
+      {/* Right: Samples, Command Palette, Theme Toggle, Share */}
+      <div className="order-2 flex min-w-0 shrink-0 items-center gap-1.5 md:order-3">
+        {/* Opt-in Samples dropdown */}
         <div ref={dropdownRef} className="relative">
           <button
             type="button"
@@ -212,17 +205,14 @@ export function TopBar({
             aria-expanded={samplesOpen}
             aria-haspopup="menu"
             title="Load sample config"
-            className={`inline-flex h-7.5 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-[11.5px] font-medium transition-all whitespace-nowrap ${
+            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-[12px] font-medium transition-colors ${
               samplesOpen
-                ? 'lg-active-lens text-[var(--rt-text)]'
-                : 'lg-pill text-[var(--rt-muted)] hover:text-[var(--rt-text)]'
+                ? 'border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--text-primary)]'
+                : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
             }`}
           >
-            <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-500" />
-            <span className="hidden max-w-[140px] truncate 2xl:inline">
-              {activeSample ? activeSample.label : 'Load Sample'}
-            </span>
-            <span className="hidden sm:inline 2xl:hidden">Samples</span>
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--status-warn)]" />
+            <span>Samples</span>
             <ChevronDown
               className={`h-3 w-3 shrink-0 transition-transform duration-150 ${
                 samplesOpen ? 'rotate-180' : ''
@@ -238,13 +228,13 @@ export function TopBar({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 4, scale: 0.98 }}
                 transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
-                className="rt-popover fixed right-2.5 left-2.5 mt-1.5 max-h-[70vh] overflow-y-auto rounded-xl p-1.5 sm:absolute sm:left-auto sm:right-0 sm:w-80"
+                className="rt-popover fixed right-3 left-3 mt-1.5 max-h-[70vh] overflow-y-auto rounded-xl p-1.5 md:absolute md:left-auto md:right-0 md:w-80"
               >
                 <div className="flex items-center justify-between px-2.5 py-1.5">
-                  <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[var(--rt-subtle)]">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[var(--text-muted)]">
                     Sample Configs
                   </span>
-                  <span className="font-mono text-[10px] text-[var(--rt-subtle)]">
+                  <span className="font-mono text-[11px] text-[var(--text-muted)]">
                     {samples.length} presets
                   </span>
                 </div>
@@ -264,16 +254,16 @@ export function TopBar({
                         }}
                         className={`group flex w-full cursor-pointer flex-col gap-1 rounded-lg px-2.5 py-2 text-left transition-colors ${
                           isSelected
-                            ? 'bg-[var(--rt-accent-glow)]'
-                            : 'hover:bg-[var(--rt-panel-elevated)]'
+                            ? 'bg-[var(--bg-subtle)]'
+                            : 'hover:bg-[var(--bg-subtle)]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-[12px] font-medium text-[var(--rt-text)]">
+                          <span className="truncate text-[12.5px] font-medium text-[var(--text-primary)]">
                             {sample.label}
                           </span>
                           <span
-                            className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[9.5px] font-medium uppercase ${
+                            className={`shrink-0 rounded-full border px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase ${
                               PLATFORM_BADGE_CLASS[sample.platform]
                             }`}
                           >
@@ -281,22 +271,22 @@ export function TopBar({
                           </span>
                         </div>
 
-                        <p className="line-clamp-2 text-[11px] leading-[1.35] text-[var(--rt-muted)]">
+                        <p className="line-clamp-2 text-[11.5px] leading-[1.4] text-[var(--text-secondary)]">
                           {sample.description}
                         </p>
 
                         <div className="flex items-center justify-between gap-2 pt-0.5">
                           <span
-                            className={`inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[9.5px] font-medium ${
+                            className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium ${
                               isClean
-                                ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'
-                                : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                                ? 'border-[var(--status-ok)]/20 bg-[var(--status-ok-bg)] text-[var(--status-ok)]'
+                                : 'border-[var(--status-err)]/20 bg-[var(--status-err-bg)] text-[var(--status-err)]'
                             }`}
                           >
                             {sample.badge}
                           </span>
                           {isSelected && (
-                            <span className="font-mono text-[10px] text-indigo-600 dark:text-indigo-400">
+                            <span className="font-mono text-[10.5px] font-medium text-[var(--text-primary)]">
                               active
                             </span>
                           )}
@@ -316,10 +306,10 @@ export function TopBar({
           onClick={onOpenCommandPalette}
           title="Open command palette"
           aria-label="Open command palette"
-          className="lg-pill inline-flex h-7.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-[11.5px] text-[var(--rt-muted)] transition-all hover:text-[var(--rt-text)]"
+          className="hidden h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2 text-[12px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] sm:inline-flex"
         >
           <Search className="h-3.5 w-3.5 shrink-0" />
-          <kbd className="hidden rounded border border-zinc-300/60 bg-white/40 px-1 py-0.25 font-mono text-[10px] text-[var(--rt-subtle)] lg:inline dark:border-white/[0.12] dark:bg-white/[0.06]">
+          <kbd className="hidden rounded border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-1 font-mono text-[10px] text-[var(--text-muted)] lg:inline">
             {isMac ? '⌘K' : 'Ctrl K'}
           </kbd>
         </button>
@@ -330,31 +320,31 @@ export function TopBar({
           onClick={onToggleTheme}
           title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          className="lg-pill inline-flex h-7.5 w-7.5 shrink-0 cursor-pointer items-center justify-center rounded-full border text-[var(--rt-muted)] transition-all hover:text-[var(--rt-text)]"
+          className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
         >
           {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
         </button>
 
-        {/* Share / Export button */}
+        {/* Share button */}
         <button
           type="button"
           onClick={handleShareClick}
           title="Copy shareable URL"
-          className={`inline-flex h-7.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 sm:px-3 text-[11.5px] font-medium transition-all whitespace-nowrap ${
+          className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[12px] font-medium transition-colors sm:px-3 ${
             copied
-              ? 'border-emerald-400/50 bg-emerald-500/18 text-emerald-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.24)] dark:text-emerald-300'
-              : 'lg-active-lens text-indigo-700 hover:brightness-110 dark:text-indigo-100'
+              ? 'border border-[var(--status-ok)]/30 bg-[var(--status-ok-bg)] text-[var(--status-ok)]'
+              : 'rt-btn-primary'
           }`}
         >
           {copied ? (
             <>
               <Check className="h-3.5 w-3.5 shrink-0" />
-              <span className="hidden md:inline">Copied!</span>
+              <span className="hidden sm:inline">Copied</span>
             </>
           ) : (
             <>
               <Share2 className="h-3.5 w-3.5 shrink-0" />
-              <span className="hidden md:inline">Share</span>
+              <span className="hidden sm:inline">Share</span>
             </>
           )}
         </button>

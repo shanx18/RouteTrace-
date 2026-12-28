@@ -13,6 +13,7 @@ import {
   Lightbulb,
   Repeat,
   ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
 import type { Diagnostic, DiagnosticCategory, DiagnosticSeverity } from '../engine/types';
 
@@ -20,6 +21,8 @@ export interface DiagnosticsPanelProps {
   diagnostics: Diagnostic[];
   onJumpToLine: (line: number) => void;
   ruleCount: number;
+  hasConfig?: boolean;
+  onLoadSample?: () => void;
 }
 
 type FilterKey = 'all' | 'loops' | 'shadowed' | 'open-redirect' | 'chains' | 'syntax';
@@ -58,34 +61,26 @@ const SEVERITY_STYLES: Record<
   {
     border: string;
     badge: string;
-    dot: string;
-    icon: typeof AlertCircle;
     iconClass: string;
   }
 > = {
   error: {
-    border: 'border-l-rose-500',
+    border: 'border-l-[var(--status-err)]',
     badge:
-      'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300',
-    dot: 'bg-rose-500',
-    icon: AlertCircle,
-    iconClass: 'text-rose-500 dark:text-rose-400',
+      'border-[var(--status-err)]/25 bg-[var(--status-err-bg)] text-[var(--status-err)]',
+    iconClass: 'text-[var(--status-err)]',
   },
   warning: {
-    border: 'border-l-amber-500',
+    border: 'border-l-[var(--status-warn)]',
     badge:
-      'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300',
-    dot: 'bg-amber-500',
-    icon: AlertTriangle,
-    iconClass: 'text-amber-500 dark:text-amber-400',
+      'border-[var(--status-warn)]/25 bg-[var(--status-warn-bg)] text-[var(--status-warn)]',
+    iconClass: 'text-[var(--status-warn)]',
   },
   info: {
-    border: 'border-l-cyan-500',
+    border: 'border-l-[var(--status-info)]',
     badge:
-      'border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-500/30 dark:bg-cyan-500/10 dark:text-cyan-300',
-    dot: 'bg-cyan-500',
-    icon: Info,
-    iconClass: 'text-cyan-500 dark:text-cyan-400',
+      'border-[var(--status-info)]/25 bg-[var(--status-info-bg)] text-[var(--status-info)]',
+    iconClass: 'text-[var(--status-info)]',
   },
 };
 
@@ -100,6 +95,8 @@ export function DiagnosticsPanel({
   diagnostics,
   onJumpToLine,
   ruleCount,
+  hasConfig = true,
+  onLoadSample,
 }: DiagnosticsPanelProps) {
   const [activeFilter, setActiveFilter] = useState<FilterKey>('all');
   const [expandedSuggestions, setExpandedSuggestions] = useState<Record<string, boolean>>({});
@@ -145,20 +142,20 @@ export function DiagnosticsPanel({
   const health =
     stats.errors > 0
       ? {
-          label: 'Critical Issues',
-          cls: 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/12 dark:text-rose-300',
-          dot: 'bg-rose-500',
+          label: 'Critical',
+          cls: 'border-[var(--status-err)]/25 bg-[var(--status-err-bg)] text-[var(--status-err)]',
+          dot: 'bg-[var(--status-err)]',
         }
       : stats.warnings > 0
         ? {
-            label: 'Needs Review',
-            cls: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/12 dark:text-amber-300',
-            dot: 'bg-amber-500',
+            label: 'Review',
+            cls: 'border-[var(--status-warn)]/25 bg-[var(--status-warn-bg)] text-[var(--status-warn)]',
+            dot: 'bg-[var(--status-warn)]',
           }
         : {
             label: 'Healthy',
-            cls: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/12 dark:text-emerald-300',
-            dot: 'bg-emerald-500',
+            cls: 'border-[var(--status-ok)]/25 bg-[var(--status-ok-bg)] text-[var(--status-ok)]',
+            dot: 'bg-[var(--status-ok)]',
           };
 
   const toggleSuggestion = (d: Diagnostic) => {
@@ -168,26 +165,50 @@ export function DiagnosticsPanel({
     });
   };
 
+  if (!hasConfig) {
+    return (
+      <div className="flex h-full min-h-[280px] flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-6 py-12 text-center">
+        <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
+          <ShieldCheck className="h-5 w-5" />
+        </div>
+        <h3 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
+          No routing rules yet
+        </h3>
+        <p className="mt-1.5 max-w-md text-[13px] leading-[1.5] text-[var(--text-secondary)]">
+          Paste a routing configuration in the editor to scan for infinite loops, shadowed rules,
+          open redirects, and syntax errors.
+        </p>
+        {onLoadSample && (
+          <button
+            type="button"
+            onClick={onLoadSample}
+            className="mt-5 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3.5 text-[12.5px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-canvas)]"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-[var(--status-warn)]" />
+            Load Sample
+          </button>
+        )}
+      </div>
+    );
+  }
+
   if (diagnostics.length === 0) {
     return (
-      <div className="flex h-full min-h-[280px] flex-col items-center justify-center rounded-xl border border-[#e4e4e7] bg-white px-6 py-12 text-center dark:border-[#1f1f23] dark:bg-black">
-        <div className="relative mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-emerald-200 bg-emerald-50 shadow-[0_0_40px_rgba(16,185,129,0.18)] dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:shadow-[0_0_48px_rgba(16,185,129,0.2)]">
-          <ShieldCheck className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
+      <div className="flex h-full min-h-[280px] flex-col items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-6 py-12 text-center">
+        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--status-ok)]/25 bg-[var(--status-ok-bg)]">
+          <ShieldCheck className="h-6 w-6 text-[var(--status-ok)]" />
         </div>
-        <h3 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
+        <h3 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
           Zero Conflicts Detected
         </h3>
-        <p className="mt-1.5 max-w-sm text-sm text-zinc-500 dark:text-[#A1A1AA]">
-          All{' '}
-          <span className="font-mono font-medium text-emerald-600 dark:text-emerald-400">
-            {ruleCount}
-          </span>{' '}
+        <p className="mt-1.5 max-w-sm text-[13px] leading-[1.5] text-[var(--text-secondary)]">
+          All <span className="font-mono font-semibold text-[var(--status-ok)]">{ruleCount}</span>{' '}
           active {ruleCount === 1 ? 'rule' : 'rules'} passed static analysis with no infinite loops,
           shadowed rules, open redirects, or syntax errors.
         </p>
-        <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/70 px-3 py-1 font-mono text-[11px] font-medium text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-          STATUS: HEALTHY
+        <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-[var(--status-ok)]/25 bg-[var(--status-ok-bg)] px-3 py-1 font-mono text-[11px] font-semibold text-[var(--status-ok)]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--status-ok)]" />
+          HEALTHY
         </div>
       </div>
     );
@@ -196,42 +217,42 @@ export function DiagnosticsPanel({
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
       {/* Summary Metric Strip */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <div className="lg-panel flex items-center justify-between rounded-xl border px-3 py-2.5">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <div className="flex items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3.5 py-2.5">
           <div>
-            <p className="text-[11px] font-medium text-zinc-500 dark:text-[#90909A]">Errors</p>
-            <p className="font-mono text-lg font-semibold text-rose-600 dark:text-rose-400">
+            <p className="text-[11px] font-medium text-[var(--text-muted)]">Errors</p>
+            <p className="font-mono text-lg font-semibold text-[var(--status-err)]">
               {stats.errors}
             </p>
           </div>
-          <AlertCircle className="h-4 w-4 text-rose-500/75" />
+          <AlertCircle className="h-4 w-4 text-[var(--status-err)]" />
         </div>
 
-        <div className="lg-panel flex items-center justify-between rounded-xl border px-3 py-2.5">
+        <div className="flex items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3.5 py-2.5">
           <div>
-            <p className="text-[11px] font-medium text-zinc-500 dark:text-[#90909A]">Warnings</p>
-            <p className="font-mono text-lg font-semibold text-amber-600 dark:text-amber-400">
+            <p className="text-[11px] font-medium text-[var(--text-muted)]">Warnings</p>
+            <p className="font-mono text-lg font-semibold text-[var(--status-warn)]">
               {stats.warnings}
             </p>
           </div>
-          <AlertTriangle className="h-4 w-4 text-amber-500/75" />
+          <AlertTriangle className="h-4 w-4 text-[var(--status-warn)]" />
         </div>
 
-        <div className="lg-panel flex items-center justify-between rounded-xl border px-3 py-2.5">
+        <div className="flex items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3.5 py-2.5">
           <div>
-            <p className="text-[11px] font-medium text-zinc-500 dark:text-[#90909A]">Info</p>
-            <p className="font-mono text-lg font-semibold text-cyan-600 dark:text-cyan-400">
+            <p className="text-[11px] font-medium text-[var(--text-muted)]">Info</p>
+            <p className="font-mono text-lg font-semibold text-[var(--status-info)]">
               {stats.info}
             </p>
           </div>
-          <Info className="h-4 w-4 text-cyan-500/75" />
+          <Info className="h-4 w-4 text-[var(--status-info)]" />
         </div>
 
-        <div className="lg-panel flex flex-col justify-between rounded-xl border px-3 py-2.5">
-          <p className="text-[11px] font-medium text-zinc-500 dark:text-[#90909A]">Health</p>
-          <div className="mt-1 flex items-center justify-between gap-1">
+        <div className="flex flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3.5 py-2.5">
+          <p className="text-[11px] font-medium text-[var(--text-muted)]">Health</p>
+          <div className="mt-1">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium ${health.cls}`}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${health.cls}`}
             >
               <span className={`h-1.5 w-1.5 rounded-full ${health.dot}`} />
               {health.label}
@@ -251,18 +272,18 @@ export function DiagnosticsPanel({
                 key={f.key}
                 type="button"
                 onClick={() => setActiveFilter(f.key)}
-                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[12px] font-medium transition-colors ${
                   isActive
-                    ? 'border-indigo-500/50 bg-indigo-50 text-indigo-700 dark:border-indigo-500/50 dark:bg-indigo-500/15 dark:text-indigo-200'
-                    : 'border-[#e4e4e7] bg-white text-zinc-700 hover:border-zinc-300 hover:text-zinc-950 dark:border-[#27272a] dark:bg-black dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-white'
+                    ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--bg-canvas)]'
+                    : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <span>{f.label}</span>
                 <span
-                  className={`rounded px-1 font-mono text-[10px] ${
+                  className={`rounded-full px-1.5 font-mono text-[10px] ${
                     isActive
-                      ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/25 dark:text-indigo-200'
-                      : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'
+                      ? 'bg-white/20 text-[var(--bg-canvas)] dark:bg-black/15'
+                      : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
                   }`}
                 >
                   {count}
@@ -271,22 +292,22 @@ export function DiagnosticsPanel({
             );
           })}
         </div>
-        <span className="inline-flex shrink-0 items-center rounded-full border border-[#e4e4e7] bg-white px-2.5 py-0.5 font-mono text-[11px] font-medium text-zinc-800 dark:border-[#27272a] dark:bg-black dark:text-zinc-200">
+        <span className="inline-flex shrink-0 items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--text-secondary)]">
           {ruleCount} {ruleCount === 1 ? 'rule' : 'rules'} scanned
         </span>
       </div>
 
       {/* Diagnostic Cards */}
-      <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-1">
+      <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-0.5">
         {filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#e4e4e7] bg-white py-10 text-center dark:border-[#27272a] dark:bg-black">
-            <p className="text-sm font-medium text-zinc-700 dark:text-[#A1A1AA]">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--bg-subtle)] py-10 text-center">
+            <p className="text-[13px] font-medium text-[var(--text-secondary)]">
               No diagnostics in this category.
             </p>
             <button
               type="button"
               onClick={() => setActiveFilter('all')}
-              className="mt-2 rounded-md border border-[#e4e4e7] bg-white px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-zinc-50 dark:border-[#27272a] dark:bg-black dark:text-indigo-300 dark:hover:bg-zinc-900"
+              className="mt-2.5 cursor-pointer rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-1 text-[12px] font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)]"
             >
               Show all ({diagnostics.length})
             </button>
@@ -311,19 +332,18 @@ export function DiagnosticsPanel({
                     onJumpToLine(d.line);
                   }
                 }}
-                className={`lg-panel group cursor-pointer rounded-xl border border-l-[3px] p-3.5 text-left transition-all hover:brightness-[1.035] ${sev.border}`}
+                className={`group cursor-pointer rounded-xl border border-[var(--border-hairline)] border-l-[3px] bg-[var(--bg-elevated)] p-4 text-left transition-colors hover:border-[var(--border-strong)] ${sev.border}`}
               >
-                {/* Header Row */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span
-                      className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10.5px] font-medium ${sev.badge}`}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${sev.badge}`}
                     >
                       <CatIcon className="h-3 w-3" />
                       {cat.label}
                     </span>
 
-                    <span className="inline-flex items-center rounded border border-[#e4e4e7] bg-white px-1.5 py-0.5 font-mono text-[11px] font-medium text-zinc-800 group-hover:border-indigo-300 group-hover:text-indigo-700 dark:border-[#27272a] dark:bg-black dark:text-zinc-200 dark:group-hover:border-indigo-500/40 dark:group-hover:text-indigo-300">
+                    <span className="inline-flex items-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[var(--text-primary)]">
                       Line {d.line}
                       {d.endLine && d.endLine > d.line ? `–${d.endLine}` : ''}
                     </span>
@@ -336,7 +356,7 @@ export function DiagnosticsPanel({
                           e.stopPropagation();
                           onJumpToLine(rl);
                         }}
-                        className="inline-flex items-center gap-0.5 rounded border border-cyan-200 bg-cyan-50/80 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-cyan-700 transition-colors hover:border-cyan-300 hover:bg-cyan-100 dark:border-cyan-500/25 dark:bg-cyan-500/10 dark:text-cyan-300 dark:hover:border-cyan-400/50 dark:hover:bg-cyan-500/20"
+                        className="inline-flex cursor-pointer items-center gap-0.5 rounded-md border border-[var(--status-info)]/25 bg-[var(--status-info-bg)] px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-[var(--status-info)] transition-opacity hover:opacity-85"
                         title={`Jump to related line ${rl}`}
                       >
                         <ArrowLeftRight className="h-2.5 w-2.5" />
@@ -345,29 +365,27 @@ export function DiagnosticsPanel({
                     ))}
                   </div>
 
-                  <span className="text-[11px] font-medium text-zinc-400 opacity-0 transition-opacity group-hover:opacity-100 dark:text-[#71717A]">
+                  <span className="text-[11px] font-medium text-[var(--text-muted)] opacity-0 transition-opacity group-hover:opacity-100">
                     Jump →
                   </span>
                 </div>
 
-                {/* Title & Message */}
-                <h4 className="mt-2 text-[13px] font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
+                <h4 className="mt-2.5 text-[13.5px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
                   {d.title}
                 </h4>
-                <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
+                <p className="mt-1 text-[13px] leading-[1.5] text-[var(--text-secondary)]">
                   {d.message}
                 </p>
 
-                {/* Collapsible Suggested Fix */}
                 {d.suggestion && (
-                  <div className="mt-2.5">
+                  <div className="mt-3">
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         toggleSuggestion(d);
                       }}
-                      className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-[11px] font-medium text-indigo-600 transition-colors hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-500/10"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-[11.5px] font-medium text-[var(--status-info)] transition-colors hover:bg-[var(--status-info-bg)]"
                     >
                       {isExpanded ? (
                         <ChevronDown className="h-3.5 w-3.5" />
@@ -381,7 +399,7 @@ export function DiagnosticsPanel({
                     {isExpanded && (
                       <div
                         onClick={(e) => e.stopPropagation()}
-                        className="mt-1.5 rounded-md border border-indigo-200/80 bg-indigo-50/60 px-3 py-2 text-xs leading-relaxed text-indigo-950 dark:border-indigo-500/25 dark:bg-indigo-500/[0.08] dark:text-indigo-100"
+                        className="mt-1.5 rounded-lg border border-[var(--status-info)]/20 bg-[var(--status-info-bg)] px-3 py-2 text-[12.5px] leading-[1.5] text-[var(--text-primary)]"
                       >
                         {d.suggestion}
                       </div>

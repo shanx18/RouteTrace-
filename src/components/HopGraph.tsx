@@ -109,32 +109,27 @@ function getEdgeTone(hop: TraceHop): RouteNodeTone {
 }
 
 const STROKE_HEX: Record<RouteNodeTone, string> = {
-  amber: '#F59E0B',
-  emerald: '#10B981',
-  rose: '#F43F5E',
-  cyan: '#06B6D4',
-  indigo: '#6366F1',
+  amber: '#B45309',
+  emerald: '#15803D',
+  rose: '#B91C1C',
+  cyan: '#1D4ED8',
+  indigo: '#52525B',
 };
 
 const NODE_BORDER_CLASS: Record<RouteNodeTone, string> = {
-  indigo:
-    'border-indigo-500/45 shadow-[0_0_0_1px_rgba(99,102,241,0.12),0_8px_24px_-8px_rgba(99,102,241,0.22)]',
-  emerald:
-    'border-emerald-500/45 shadow-[0_0_0_1px_rgba(16,185,129,0.12),0_8px_24px_-8px_rgba(16,185,129,0.2)]',
-  amber:
-    'border-amber-500/45 shadow-[0_0_0_1px_rgba(245,158,11,0.12),0_8px_24px_-8px_rgba(245,158,11,0.18)]',
-  rose:
-    'border-rose-500/60 shadow-[0_0_0_1px_rgba(244,63,94,0.2),0_8px_28px_-8px_rgba(244,63,94,0.3)]',
-  cyan:
-    'border-cyan-500/45 shadow-[0_0_0_1px_rgba(6,182,212,0.12),0_8px_24px_-8px_rgba(6,182,212,0.2)]',
+  indigo: 'border-[var(--border-strong)]',
+  emerald: 'border-[var(--status-ok)]/40',
+  amber: 'border-[var(--status-warn)]/40',
+  rose: 'border-[var(--status-err)]/55',
+  cyan: 'border-[var(--status-info)]/40',
 };
 
 const ROLE_BADGE_CLASS: Record<RouteNodeTone, string> = {
-  indigo: 'border-indigo-500/30 bg-indigo-500/12 text-indigo-700 dark:text-indigo-300',
-  emerald: 'border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300',
-  amber: 'border-amber-500/30 bg-amber-500/12 text-amber-700 dark:text-amber-300',
-  rose: 'border-rose-500/35 bg-rose-500/15 text-rose-700 dark:text-rose-300',
-  cyan: 'border-cyan-500/30 bg-cyan-500/12 text-cyan-700 dark:text-cyan-300',
+  indigo: 'border-[var(--border-hairline)] bg-[var(--brand-primary-tint)] text-[var(--text-primary)]',
+  emerald: 'border-[var(--status-ok)]/25 bg-[var(--status-ok-bg)] text-[var(--status-ok)]',
+  amber: 'border-[var(--status-warn)]/25 bg-[var(--status-warn-bg)] text-[var(--status-warn)]',
+  rose: 'border-[var(--status-err)]/25 bg-[var(--status-err-bg)] text-[var(--status-err)]',
+  cyan: 'border-[var(--status-info)]/25 bg-[var(--status-info-bg)] text-[var(--status-info)]',
 };
 
 const HANDLE_STYLE =
@@ -160,11 +155,11 @@ function RouteNode({ data }: NodeProps<RouteFlowNode>) {
           data.onJumpToLine(data.matchedLine!);
         }
       }}
-      className={`lg-panel group relative w-[244px] rounded-2xl border p-3 text-left transition-all ${
-        data.isDark ? 'text-[#FAFAFA]' : 'text-[#09090B]'
+      className={`group relative w-[240px] rounded-xl border p-3 text-left transition-colors ${
+        data.isDark ? 'bg-[#111113] text-[#FAFAFA]' : 'bg-[#FFFFFF] text-[#09090B]'
       } ${NODE_BORDER_CLASS[data.tone]} ${
         isClickable
-          ? 'cursor-pointer hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50'
+          ? 'cursor-pointer hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rt-focus-ring)]'
           : ''
       }`}
     >
@@ -222,10 +217,10 @@ function RouteNode({ data }: NodeProps<RouteFlowNode>) {
       {/* URL path */}
       <div
         title={data.url}
-        className={`mt-2 truncate rounded-md border px-2.5 py-1.5 font-mono text-[13.5px] font-medium leading-snug ${
+        className={`mt-2 truncate rounded-md border px-2.5 py-1.5 font-mono text-[12px] font-medium leading-snug ${
           data.isDark
-            ? 'border-[#27272A] bg-black text-white'
-            : 'border-[#E4E4E7] bg-white text-zinc-950'
+            ? 'border-[#27272A] bg-black text-[#FAFAFA]'
+            : 'border-[#E5E7EB] bg-[#F9FAFB] text-[#09090B]'
         }`}
       >
         {data.displayPath}
@@ -346,10 +341,10 @@ function RouteEdge({
               transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
               pointerEvents: 'all',
             }}
-            className={`nodrag nopan inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold shadow-sm backdrop-blur-sm ${
+            className={`nodrag nopan inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${
               data.isDark
-                ? 'border-[#27272A] bg-black/95 text-zinc-100'
-                : 'border-[#E4E4E7] bg-white/95 text-zinc-900'
+                ? 'border-[#27272A] bg-[#0A0A0B] text-[#FAFAFA]'
+                : 'border-[#E5E7EB] bg-[#FFFFFF] text-[#09090B]'
             }`}
           >
             <span
@@ -603,7 +598,7 @@ function AutoFitOnTraceChange({
   containerRef: React.RefObject<HTMLDivElement | null>;
 }) {
   const { fitView } = useReactFlow();
-  const padding = hasSelfLoop ? 0.36 : hasLoopEdge ? 0.30 : 0.28;
+  const padding = hasSelfLoop ? 0.42 : hasLoopEdge ? 0.34 : 0.28;
 
   useEffect(() => {
     const runFit = () => {
@@ -700,18 +695,20 @@ function HopGraphInner({ trace, theme, onJumpToLine }: HopGraphProps) {
           position="bottom-left"
           showInteractive={false}
           fitViewOptions={fitOptions}
-          className={`lg-pill !m-2.5 !flex !flex-row !overflow-hidden !rounded-xl !border ${
+          className={`!m-2.5 !flex !flex-row !overflow-hidden !rounded-lg !border ${
             isDark
-              ? '[&_button]:!border-b-0 [&_button]:!border-r [&_button]:!border-white/10 [&_button:last-child]:!border-r-0 [&_button]:!bg-transparent [&_button]:!text-zinc-200 [&_button:hover]:!bg-white/10'
-              : '[&_button]:!border-b-0 [&_button]:!border-r [&_button]:!border-zinc-900/10 [&_button:last-child]:!border-r-0 [&_button]:!bg-transparent [&_button]:!text-zinc-700 [&_button:hover]:!bg-zinc-900/5'
+              ? '!border-[#1F1F23] !bg-[#111113] [&_button]:!border-b-0 [&_button]:!border-r [&_button]:!border-[#1F1F23] [&_button:last-child]:!border-r-0 [&_button]:!bg-[#111113] [&_button]:!text-[#A1A1AA] [&_button:hover]:!bg-[#0A0A0B] [&_button:hover]:!text-[#FAFAFA]'
+              : '!border-[#E5E7EB] !bg-[#FFFFFF] [&_button]:!border-b-0 [&_button]:!border-r [&_button]:!border-[#E5E7EB] [&_button:last-child]:!border-r-0 [&_button]:!bg-[#FFFFFF] [&_button]:!text-[#52525B] [&_button:hover]:!bg-[#F9FAFB] [&_button:hover]:!text-[#09090B]'
           }`}
         />
       </ReactFlow>
 
       {/* Top-right summary pill */}
       <div
-        className={`lg-pill pointer-events-none absolute right-3 top-3 flex items-center gap-2 rounded-full border px-2.5 py-1 font-mono text-[10px] ${
-          isDark ? 'text-zinc-300' : 'text-zinc-600'
+        className={`pointer-events-none absolute right-3 top-3 flex items-center gap-2 rounded-full border px-2.5 py-1 font-mono text-[10px] ${
+          isDark
+            ? 'border-[#1F1F23] bg-[#0A0A0B] text-[#A1A1AA]'
+            : 'border-[#E5E7EB] bg-[#F9FAFB] text-[#52525B]'
         }`}
       >
         <span>
@@ -722,31 +719,33 @@ function HopGraphInner({ trace, theme, onJumpToLine }: HopGraphProps) {
           {trace.hops.length} {trace.hops.length === 1 ? 'step' : 'steps'}
         </span>
         <span className="opacity-40">·</span>
-        <span className={isDark ? 'text-zinc-300' : 'text-zinc-800'}>
+        <span className={isDark ? 'text-[#FAFAFA]' : 'text-[#09090B]'}>
           {trace.durationMs.toFixed(2)}ms
         </span>
       </div>
 
       {/* Minimal Legend Overlay */}
       <div
-        className={`lg-pill pointer-events-none absolute left-3 top-3 hidden flex-wrap items-center gap-3 rounded-full border px-3 py-1 text-[10px] font-medium sm:flex ${
-          isDark ? 'text-zinc-300' : 'text-zinc-600'
+        className={`pointer-events-none absolute left-3 top-3 hidden flex-wrap items-center gap-3 rounded-full border px-3 py-1 text-[10.5px] font-medium sm:flex ${
+          isDark
+            ? 'border-[#1F1F23] bg-[#0A0A0B] text-[#A1A1AA]'
+            : 'border-[#E5E7EB] bg-[#F9FAFB] text-[#52525B]'
         }`}
       >
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-amber-500" />
+          <span className="h-2 w-2 rounded-full bg-[var(--status-warn)]" />
           Redirect
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-emerald-500" />
+          <span className="h-2 w-2 rounded-full bg-[var(--status-ok)]" />
           Rewrite / OK
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-cyan-500" />
+          <span className="h-2 w-2 rounded-full bg-[var(--status-info)]" />
           External
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-rose-500" />
+          <span className="h-2 w-2 rounded-full bg-[var(--status-err)]" />
           Loop / Error
         </span>
       </div>

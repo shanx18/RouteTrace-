@@ -2,79 +2,122 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --color-obsidian: #000000;
   --color-panel: #000000;
   --color-hairline: #1f1f23;
-  --color-indigo-accent: #6366f1;
-  --color-emerald-ok: #10b981;
-  --color-amber-hop: #f59e0b;
-  --color-rose-err: #f43f5e;
-  --color-cyan-param: #06b6d4;
 }
 
 :root {
   color-scheme: light;
-  --rt-bg: #ffffff;
-  --rt-bg-subtle: #ffffff;
-  --rt-panel: #ffffff;
-  --rt-panel-elevated: #fafafa;
-  --rt-border: #e4e4e7;
-  --rt-border-strong: #d4d4d8;
-  --rt-text: #09090b;
-  --rt-muted: #52525b;
-  --rt-subtle: #52525b;
 
-  --rt-accent: #4f46e5;
-  --rt-accent-glow: rgba(99, 102, 241, 0.1);
-  --rt-accent-border: rgba(99, 102, 241, 0.42);
+  /* DESIGN.md Light Mode (Default — Pure White) */
+  --bg-canvas: #ffffff;
+  --bg-subtle: #f9fafb;
+  --bg-elevated: #ffffff;
+  --border-hairline: #e5e7eb;
+  --border-strong: #d1d5db;
+  --text-primary: #09090b;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
 
-  --rt-emerald: #047857;
-  --rt-emerald-bg: rgba(16, 185, 129, 0.1);
-  --rt-amber: #b45309;
-  --rt-amber-bg: rgba(245, 158, 11, 0.11);
-  --rt-rose: #be123c;
-  --rt-rose-bg: rgba(244, 63, 94, 0.1);
-  --rt-cyan: #0e7490;
-  --rt-cyan-bg: rgba(6, 182, 212, 0.1);
+  /* Semantic Status Colors (Light) */
+  --brand-primary: #18181b;
+  --brand-primary-tint: #f4f4f5;
+  --status-ok: #15803d;
+  --status-ok-bg: #f0fdf4;
+  --status-warn: #b45309;
+  --status-warn-bg: #fffbeb;
+  --status-err: #b91c1c;
+  --status-err-bg: #fef2f2;
+  --status-info: #1d4ed8;
+  --status-info-bg: #eff6ff;
 
-  --rt-scrollbar-thumb: rgba(82, 82, 91, 0.28);
+  /* Compatibility aliases */
+  --rt-bg: var(--bg-canvas);
+  --rt-bg-subtle: var(--bg-subtle);
+  --rt-panel: var(--bg-elevated);
+  --rt-panel-elevated: var(--bg-subtle);
+  --rt-border: var(--border-hairline);
+  --rt-border-strong: var(--border-strong);
+  --rt-text: var(--text-primary);
+  --rt-muted: var(--text-secondary);
+  --rt-subtle: var(--text-muted);
+
+  --rt-accent: var(--brand-primary);
+  --rt-accent-glow: rgba(24, 24, 27, 0.06);
+  --rt-accent-border: var(--border-strong);
+
+  --rt-emerald: var(--status-ok);
+  --rt-emerald-bg: var(--status-ok-bg);
+  --rt-amber: var(--status-warn);
+  --rt-amber-bg: var(--status-warn-bg);
+  --rt-rose: var(--status-err);
+  --rt-rose-bg: var(--status-err-bg);
+  --rt-cyan: var(--status-info);
+  --rt-cyan-bg: var(--status-info-bg);
+
+  --rt-scrollbar-thumb: rgba(113, 113, 122, 0.28);
   --rt-scrollbar-thumb-hover: rgba(82, 82, 91, 0.48);
-  --rt-focus-ring: rgba(99, 102, 241, 0.4);
-  --rt-shadow-popover: 0 18px 45px -15px rgba(9, 9, 11, 0.16), 0 0 0 1px #e4e4e7;
+  --rt-focus-ring: rgba(24, 24, 27, 0.28);
+  --rt-shadow-popover: 0 12px 32px -12px rgba(9, 9, 11, 0.14), 0 0 0 1px var(--border-hairline);
 }
 
 .dark {
   color-scheme: dark;
-  --rt-bg: #000000;
-  --rt-bg-subtle: #000000;
-  --rt-panel: #000000;
-  --rt-panel-elevated: #0a0a0c;
-  --rt-border: #1f1f23;
-  --rt-border-strong: #27272a;
-  --rt-text: #ffffff;
-  --rt-muted: #a1a1aa;
-  --rt-subtle: #a1a1aa;
 
-  --rt-accent: #818cf8;
-  --rt-accent-glow: rgba(99, 102, 241, 0.14);
-  --rt-accent-border: rgba(99, 102, 241, 0.48);
+  /* DESIGN.md Dark Mode (Pure Black) */
+  --bg-canvas: #000000;
+  --bg-subtle: #0a0a0b;
+  --bg-elevated: #111113;
+  --border-hairline: #1f1f23;
+  --border-strong: #27272a;
+  --text-primary: #fafafa;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
 
-  --rt-emerald: #10b981;
-  --rt-emerald-bg: rgba(16, 185, 129, 0.12);
-  --rt-amber: #f59e0b;
-  --rt-amber-bg: rgba(245, 158, 11, 0.12);
-  --rt-rose: #f43f5e;
-  --rt-rose-bg: rgba(244, 63, 94, 0.12);
-  --rt-cyan: #06b6d4;
-  --rt-cyan-bg: rgba(6, 182, 212, 0.12);
+  /* Semantic Status Colors (Dark) */
+  --brand-primary: #ffffff;
+  --brand-primary-tint: #18181b;
+  --status-ok: #4ade80;
+  --status-ok-bg: #052e16;
+  --status-warn: #fbbf24;
+  --status-warn-bg: #451a03;
+  --status-err: #f87171;
+  --status-err-bg: #450a0a;
+  --status-info: #60a5fa;
+  --status-info-bg: #172554;
+
+  /* Compatibility aliases */
+  --rt-bg: var(--bg-canvas);
+  --rt-bg-subtle: var(--bg-subtle);
+  --rt-panel: var(--bg-elevated);
+  --rt-panel-elevated: var(--bg-subtle);
+  --rt-border: var(--border-hairline);
+  --rt-border-strong: var(--border-strong);
+  --rt-text: var(--text-primary);
+  --rt-muted: var(--text-secondary);
+  --rt-subtle: var(--text-muted);
+
+  --rt-accent: var(--brand-primary);
+  --rt-accent-glow: rgba(255, 255, 255, 0.08);
+  --rt-accent-border: var(--border-strong);
+
+  --rt-emerald: var(--status-ok);
+  --rt-emerald-bg: var(--status-ok-bg);
+  --rt-amber: var(--status-warn);
+  --rt-amber-bg: var(--status-warn-bg);
+  --rt-rose: var(--status-err);
+  --rt-rose-bg: var(--status-err-bg);
+  --rt-cyan: var(--status-info);
+  --rt-cyan-bg: var(--status-info-bg);
 
   --rt-scrollbar-thumb: rgba(161, 161, 170, 0.22);
   --rt-scrollbar-thumb-hover: rgba(161, 161, 170, 0.4);
-  --rt-focus-ring: rgba(99, 102, 241, 0.48);
-  --rt-shadow-popover: 0 22px 60px -18px rgba(0, 0, 0, 0.92), 0 0 0 1px #27272a;
+  --rt-focus-ring: rgba(250, 250, 250, 0.3);
+  --rt-shadow-popover: 0 18px 48px -16px rgba(0, 0, 0, 0.9), 0 0 0 1px var(--border-strong);
 }
 
 @layer base {
@@ -88,21 +131,16 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background-color: var(--rt-bg);
+    overflow-x: hidden;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
   }
 
   html {
     font-family: var(--font-sans);
-    background-color: var(--rt-bg);
-    color: var(--rt-text);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-  }
-
-  body {
-    background-color: var(--rt-bg);
-    color: var(--rt-text);
   }
 
   code,
@@ -114,7 +152,7 @@
 
   *:focus-visible {
     outline: 2px solid var(--rt-focus-ring);
-    outline-offset: 2px;
+    outline-offset: 1px;
   }
 }
 
@@ -144,168 +182,88 @@
   background-color: var(--rt-scrollbar-thumb-hover);
 }
 
-/* Subtle utility surfaces */
+/* ============================================================================
+   Flat, Razor-Sharp Surfaces (DESIGN.md — Pure #FFFFFF Light / #000000 Dark)
+   ============================================================================ */
+
 .rt-panel {
-  background-color: var(--rt-panel);
-  border-color: var(--rt-border);
+  background-color: var(--bg-elevated);
+  border-color: var(--border-hairline);
 }
 
 .rt-popover {
-  background-color: rgba(255, 255, 255, 0.94);
-  border: 1px solid #e4e4e7;
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.96),
-    0 20px 50px -16px rgba(9, 9, 11, 0.16),
-    0 0 0 1px rgba(9, 9, 11, 0.04);
-}
-
-.dark .rt-popover {
-  background-color: rgba(0, 0, 0, 0.94);
-  border: 1px solid #27272a;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.02),
-    0 28px 70px -18px rgba(0, 0, 0, 0.96);
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--rt-shadow-popover);
 }
 
 .rt-focus-glow:focus-within {
-  border-color: var(--rt-accent-border);
-  box-shadow:
-    0 0 0 3px var(--rt-accent-glow),
-    0 0 18px -6px rgba(99, 102, 241, 0.36);
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 2px var(--rt-accent-glow);
 }
 
-/* ============================================================================
-   Strict Pure #000000 Dark / Pure #ffffff Light + Liquid Glass Chrome
-   (specular highlights only on toolbars, pills, and floating chrome)
-   ============================================================================ */
-
-/* CSS fallback behind Three.js WebGL canvas */
-.rt-liquid-backdrop {
-  background:
-    radial-gradient(ellipse 64% 52% at 18% 18%, rgba(99, 102, 241, 0.05), transparent 65%),
-    radial-gradient(ellipse 56% 48% at 82% 80%, rgba(6, 182, 212, 0.04), transparent 65%),
-    #ffffff;
-}
-
-.dark .rt-liquid-backdrop {
-  background:
-    radial-gradient(ellipse 60% 50% at 18% 18%, rgba(79, 70, 229, 0.08), transparent 65%),
-    radial-gradient(ellipse 54% 46% at 82% 80%, rgba(8, 145, 178, 0.06), transparent 65%),
-    #000000;
-}
-
-/* Frosted structural chrome: navbar, sticky URL bar, tab strips, editor header/footer */
+/* Flat structural chrome: navbar, toolbars, tab strips, editor header/footer */
 .lg-surface {
-  background-color: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.96),
-    0 1px 0 rgba(9, 9, 11, 0.04);
+  background-color: var(--bg-canvas);
 }
 
-.dark .lg-surface {
-  background-color: rgba(0, 0, 0, 0.88);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.02);
-}
-
-/* Crisp elevated cards: strictly #ffffff light / #000000 dark */
+/* Flat elevated cards */
 .lg-panel {
-  background-color: #ffffff;
-  border-color: #e4e4e7;
-  box-shadow:
-    0 1px 2px rgba(9, 9, 11, 0.03),
-    0 8px 22px -18px rgba(9, 9, 11, 0.12);
+  background-color: var(--bg-elevated);
+  border-color: var(--border-hairline);
 }
 
-.dark .lg-panel {
-  background-color: #000000;
-  border-color: #1f1f23;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 14px 32px -20px rgba(0, 0, 0, 0.95);
-}
-
-/* Segmented track / capsule pill with subtle Liquid Glass specular rim */
+/* Segmented track / subtle capsule pill */
 .lg-pill {
-  background-color: rgba(255, 255, 255, 0.82);
-  border-color: #e4e4e7;
-  backdrop-filter: blur(16px) saturate(150%);
-  -webkit-backdrop-filter: blur(16px) saturate(150%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1px 0 rgba(9, 9, 11, 0.025);
+  background-color: var(--bg-subtle);
+  border-color: var(--border-hairline);
 }
 
-.dark .lg-pill {
-  background-color: rgba(255, 255, 255, 0.035);
-  border-color: #27272a;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.09),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.45);
-}
-
-/* Spring-animated active Liquid Glass lens indicator */
+/* Crisp flat active pill inside segmented controls */
 .lg-active-lens {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.98) 0%,
-    rgba(238, 242, 255, 0.9) 100%
-  );
-  border: 1px solid rgba(99, 102, 241, 0.36);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 1),
-    0 2px 8px -2px rgba(79, 70, 229, 0.18);
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-hairline);
+  box-shadow: 0 1px 2px rgba(9, 9, 11, 0.05);
 }
 
 .dark .lg-active-lens {
-  background: linear-gradient(
-    180deg,
-    rgba(129, 140, 248, 0.24) 0%,
-    rgba(99, 102, 241, 0.12) 100%
-  );
-  border: 1px solid rgba(165, 180, 252, 0.32);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 4px 14px -4px rgba(99, 102, 241, 0.32);
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  box-shadow: none;
+}
+
+/* Primary action button */
+.rt-btn-primary {
+  background-color: #18181b;
+  color: #ffffff;
+  border: 1px solid #18181b;
+}
+
+.rt-btn-primary:hover {
+  background-color: #27272a;
+}
+
+.dark .rt-btn-primary {
+  background-color: #ffffff;
+  color: #09090b;
+  border: 1px solid #ffffff;
+}
+
+.dark .rt-btn-primary:hover {
+  background-color: #e4e4e7;
 }
 
 /* High-contrast reading well for code, URLs, and diffs */
 .lg-code-well {
-  background-color: #ffffff;
-  border-color: #e4e4e7;
-  box-shadow: inset 0 1px 2px rgba(9, 9, 11, 0.03);
+  background-color: var(--bg-canvas);
+  border-color: var(--border-hairline);
 }
 
-.dark .lg-code-well {
-  background-color: #000000;
-  border-color: #27272a;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-}
-
-/* Deep modal glass overlay */
+/* Clean flat modal panel */
 .lg-modal {
-  background-color: rgba(255, 255, 255, 0.95);
-  border: 1px solid #e4e4e7;
-  backdrop-filter: blur(28px) saturate(160%);
-  -webkit-backdrop-filter: blur(28px) saturate(160%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 1),
-    0 28px 80px -20px rgba(9, 9, 11, 0.22);
-}
-
-.dark .lg-modal {
-  background-color: rgba(0, 0, 0, 0.94);
-  border: 1px solid #27272a;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.03),
-    0 36px 96px -22px rgba(0, 0, 0, 0.98);
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--rt-shadow-popover);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -318,68 +276,50 @@
   }
 }
 
-@keyframes rt-line-pulse {
-  0% {
-    background-color: rgba(99, 102, 241, 0.28);
-  }
-  100% {
-    background-color: rgba(99, 102, 241, 0.12);
-  }
-}
-
-.rt-highlight-pulse {
-  animation: rt-line-pulse 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-/* React Flow light/dark theme overrides (strict pure #ffffff / #000000) */
+/* React Flow pure #FFFFFF / #000000 overrides */
 .react-flow {
-  background-color: #ffffff;
-  --xy-background-color: #ffffff;
-  --xy-node-color: var(--rt-text);
+  background-color: var(--bg-canvas);
+  --xy-background-color: var(--bg-canvas);
+  --xy-node-color: var(--text-primary);
   --xy-node-background-color: transparent;
-  --xy-node-border: 1px solid var(--rt-border);
-  --xy-controls-button-background-color: transparent;
-  --xy-controls-button-background-color-hover: rgba(99, 102, 241, 0.1);
-  --xy-controls-button-color: var(--rt-muted);
-  --xy-controls-button-color-hover: var(--rt-text);
-  --xy-controls-button-border-color: var(--rt-border);
-  --xy-controls-box-shadow: 0 8px 24px -14px rgba(0, 0, 0, 0.18);
-  --xy-minimap-background-color: #ffffff;
-  --xy-minimap-mask-background-color: rgba(255, 255, 255, 0.78);
-  --xy-minimap-node-background-color: #d4d4d8;
-  --xy-edge-label-background-color: #ffffff;
-  --xy-edge-label-color: var(--rt-text);
+  --xy-node-border: 1px solid var(--border-hairline);
+  --xy-controls-button-background-color: var(--bg-elevated);
+  --xy-controls-button-background-color-hover: var(--bg-subtle);
+  --xy-controls-button-color: var(--text-secondary);
+  --xy-controls-button-color-hover: var(--text-primary);
+  --xy-controls-button-border-color: var(--border-hairline);
+  --xy-controls-box-shadow: none;
+  --xy-minimap-background-color: var(--bg-canvas);
+  --xy-minimap-mask-background-color: rgba(255, 255, 255, 0.8);
+  --xy-minimap-node-background-color: #d1d5db;
+  --xy-edge-label-background-color: var(--bg-canvas);
+  --xy-edge-label-color: var(--text-primary);
 }
 
 .dark .react-flow {
-  background-color: #000000;
-  --xy-background-color: #000000;
-  --xy-controls-box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.9);
-  --xy-minimap-background-color: #000000;
-  --xy-minimap-mask-background-color: rgba(0, 0, 0, 0.82);
+  --xy-minimap-mask-background-color: rgba(0, 0, 0, 0.84);
   --xy-minimap-node-background-color: #27272a;
-  --xy-edge-label-background-color: #000000;
 }
 
 .react-flow__controls {
-  border: 1px solid var(--rt-border);
-  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
   overflow: hidden;
-  backdrop-filter: blur(8px);
+  box-shadow: none !important;
 }
 
 .react-flow__controls-button {
   width: 28px;
   height: 28px;
-  border-bottom-color: var(--rt-border) !important;
-  background-color: var(--rt-panel) !important;
-  color: var(--rt-muted) !important;
+  border-bottom-color: var(--border-hairline) !important;
+  background-color: var(--bg-elevated) !important;
+  color: var(--text-secondary) !important;
   transition: background-color 120ms ease, color 120ms ease;
 }
 
 .react-flow__controls-button:hover {
-  background-color: var(--rt-panel-elevated) !important;
-  color: var(--rt-text) !important;
+  background-color: var(--bg-subtle) !important;
+  color: var(--text-primary) !important;
 }
 
 .react-flow__controls-button:last-child {
@@ -390,21 +330,15 @@
   fill: currentColor !important;
 }
 
-.react-flow__minimap {
-  border: 1px solid var(--rt-border);
-  border-radius: 10px;
-  overflow: hidden;
-}
-
 .react-flow__attribution {
   background: transparent !important;
-  color: var(--rt-subtle) !important;
+  color: var(--text-muted) !important;
   font-size: 9px !important;
   opacity: 0.6;
 }
 
 .react-flow__attribution a {
-  color: var(--rt-subtle) !important;
+  color: var(--text-muted) !important;
 }
 
 .react-flow__edge-path {

@@ -4,10 +4,13 @@ import {
   Activity,
   ArrowLeftRight,
   Check,
+  Code2,
   GitBranch,
   Layers,
   ListTree,
+  Search,
   ShieldAlert,
+  Sparkles,
 } from 'lucide-react';
 import { parseConfig } from './engine/parsers';
 import { traceUrl } from './engine/matcher';
@@ -22,14 +25,13 @@ import { DiagnosticsPanel } from './components/DiagnosticsPanel';
 import { TranslatorView } from './components/TranslatorView';
 import { TraceWaterfall } from './components/TraceWaterfall';
 import { HopGraph } from './components/HopGraph';
-import { LiquidBackdrop } from './components/LiquidBackdrop';
 import {
   decodeShareState,
   encodeShareState,
   type SharedState,
 } from './utils/share';
 
-const WORKSPACE_STORAGE_KEY = 'routetrace-workspace-v1';
+const WORKSPACE_STORAGE_KEY = 'routetrace-workspace-v2';
 
 function isValidPlatform(val: unknown): val is Platform {
   return val === 'netlify' || val === 'vercel' || val === 'nextjs' || val === 'nginx';
@@ -61,7 +63,7 @@ function getInitialTheme(): 'dark' | 'light' {
   } catch {
     // Ignore storage errors
   }
-  return 'dark';
+  return 'light';
 }
 
 const VALID_PLATFORMS: Platform[] = ['netlify', 'vercel', 'nextjs', 'nginx'];
@@ -71,17 +73,11 @@ export function App() {
   const initialSaved = useMemo(() => (initialShared ? null : loadSavedWorkspace()), [initialShared]);
   const initialState = initialShared ?? initialSaved;
 
-  const [platform, setPlatform] = useState<Platform>(
-    initialState?.platform ?? DEFAULT_SAMPLE.platform,
-  );
-  const [config, setConfig] = useState<string>(
-    initialState?.config ?? DEFAULT_SAMPLE.content,
-  );
-  const [testUrl, setTestUrl] = useState<string>(
-    initialState?.url ?? DEFAULT_SAMPLE.testUrl,
-  );
+  const [platform, setPlatform] = useState<Platform>(initialState?.platform ?? 'netlify');
+  const [config, setConfig] = useState<string>(initialState?.config ?? '');
+  const [testUrl, setTestUrl] = useState<string>(initialState?.url ?? '');
   const [activeSampleId, setActiveSampleId] = useState<string | null>(() => {
-    if (!initialState) return DEFAULT_SAMPLE.id;
+    if (!initialState || !initialState.config) return null;
     const matched = SAMPLE_CONFIGS.find(
       (s) => s.platform === initialState.platform && s.content === initialState.config,
     );
@@ -100,7 +96,7 @@ export function App() {
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
-  // Resizable split pane (percentage width of left editor pane: ~40% desktop default)
+  // Resizable split pane (percentage width of left editor pane: 40% desktop default)
   const [leftWidth, setLeftWidth] = useState(40);
   const isResizingRef = useRef(false);
   const workspaceRef = useRef<HTMLDivElement | null>(null);
@@ -153,9 +149,13 @@ export function App() {
     return () => mq.removeEventListener('change', syncLayout);
   }, []);
 
-  // Auto-save active workspace (platform, config, testUrl) to localStorage
+  // Auto-save active workspace (platform, config, testUrl) only when user has entered content
   useEffect(() => {
     try {
+      if (!config && !testUrl) {
+        localStorage.removeItem(WORKSPACE_STORAGE_KEY);
+        return;
+      }
       const payload: SharedState = { platform, config, url: testUrl };
       localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(payload));
     } catch {
@@ -181,7 +181,7 @@ export function App() {
       if (!isResizingRef.current || !workspaceRef.current) return;
       const rect = workspaceRef.current.getBoundingClientRect();
       const pct = ((e.clientX - rect.left) / rect.width) * 100;
-      setLeftWidth(Math.min(62, Math.max(26, pct)));
+      setLeftWidth(Math.min(60, Math.max(28, pct)));
     };
     const handlePointerUp = () => {
       isResizingRef.current = false;
@@ -202,12 +202,18 @@ export function App() {
     document.body.style.userSelect = 'none';
   };
 
+  const hasConfig = config.trim().length > 0;
+  const hasUrl = testUrl.trim().length > 0;
+
   // Pure TypeScript engine pipeline (100% live in browser)
   const parseResult = useMemo(() => parseConfig(platform, config), [platform, config]);
-  const diagnostics = useMemo(() => analyzeConfig(parseResult), [parseResult]);
+  const diagnostics = useMemo(
+    () => (hasConfig ? analyzeConfig(parseResult) : []),
+    [hasConfig, parseResult],
+  );
   const trace = useMemo(
-    () => traceUrl(testUrl, parseResult.rules),
-    [testUrl, parseResult.rules],
+    () => traceUrl(hasUrl ? testUrl : '/', parseResult.rules),
+    [hasUrl, testUrl, parseResult.rules],
   );
 
   const errorCount = useMemo(
@@ -241,15 +247,8 @@ export function App() {
     (nextPlatform: Platform) => {
       if (!VALID_PLATFORMS.includes(nextPlatform)) return;
       if (nextPlatform === platform) return;
-      const matchingSample = SAMPLE_CONFIGS.find((s) => s.platform === nextPlatform);
       setPlatform(nextPlatform);
-      if (matchingSample) {
-        setConfig(matchingSample.content);
-        setTestUrl(matchingSample.testUrl);
-        setActiveSampleId(matchingSample.id);
-      } else {
-        setActiveSampleId(null);
-      }
+      setActiveSampleId(null);
       setHighlightLine(null);
     },
     [platform],
@@ -276,36 +275,40 @@ export function App() {
     }
   }, [platform, config, testUrl, showToast]);
 
+  // Quick-test URL chips are strictly opt-in (shown only when a sample is explicitly active)
   const activeQuickUrls = useMemo(() => {
-    const matched =
-      SAMPLE_CONFIGS.find((s) => s.id === activeSampleId) ??
-      SAMPLE_CONFIGS.find((s) => s.platform === platform);
-    return matched?.quickUrls ?? [];
-  }, [activeSampleId, platform]);
+    if (!activeSampleId) return [];
+    return SAMPLE_CONFIGS.find((s) => s.id === activeSampleId)?.quickUrls ?? [];
+  }, [activeSampleId]);
 
-  const handleSubmitUrl = useCallback(
-    (submittedUrl: string) => {
-      setTestUrl(submittedUrl);
-      setActiveTab('trace');
-      setMobilePane('inspector');
-    },
-    [],
-  );
+  const handleSubmitUrl = useCallback((submittedUrl: string) => {
+    setTestUrl(submittedUrl);
+    setActiveTab('trace');
+    setMobilePane('inspector');
+  }, []);
 
-  const handleResetSample = useCallback(() => {
-    const current =
-      SAMPLE_CONFIGS.find((s) => s.id === activeSampleId) ??
-      SAMPLE_CONFIGS.find((s) => s.platform === platform) ??
-      DEFAULT_SAMPLE;
-    handleSelectSample(current);
-  }, [activeSampleId, platform, handleSelectSample]);
+  const handleReset = useCallback(() => {
+    if (activeSampleId) {
+      const current = SAMPLE_CONFIGS.find((s) => s.id === activeSampleId);
+      if (current) {
+        handleSelectSample(current);
+        return;
+      }
+    }
+    setConfig('');
+    setTestUrl('');
+    setActiveSampleId(null);
+    setHighlightLine(null);
+    showToast('Cleared editor and URL');
+  }, [activeSampleId, handleSelectSample, showToast]);
+
+  const handleLoadDefaultSample = useCallback(() => {
+    const sample = SAMPLE_CONFIGS.find((s) => s.platform === platform) ?? DEFAULT_SAMPLE;
+    handleSelectSample(sample);
+  }, [platform, handleSelectSample]);
 
   return (
-    <div className="relative flex h-dvh w-full max-w-full flex-col overflow-hidden bg-white text-[var(--rt-text,#09090B)] transition-colors duration-200 dark:bg-black dark:text-[var(--rt-text,#FFFFFF)]">
-      {/* GPU-friendly Three.js refractive ambient light field */}
-      <LiquidBackdrop theme={theme} />
-
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden overflow-x-hidden">
+    <div className="flex h-dvh w-full max-w-full flex-col overflow-hidden overflow-x-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <TopBar
         platform={platform}
         onPlatformChange={handlePlatformChange}
@@ -321,111 +324,113 @@ export function App() {
         ruleCount={parseResult.rules.length}
       />
 
-      {/* Narrow-viewport (<900px) Editor / Inspector tab toggle */}
-      <div className="lg-surface flex shrink-0 items-center gap-1 border-b border-[#e4e4e7] px-3 py-1.5 min-[900px]:hidden dark:border-[#1f1f23]">
-        <button
-          type="button"
-          onClick={() => setMobilePane('editor')}
-          className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all ${
-            mobilePane === 'editor'
-              ? 'lg-active-lens text-zinc-950 dark:text-white'
-              : 'border-transparent text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
-          }`}
-        >
-          <span>Editor</span>
-          {errorCount > 0 && (
-            <span className="rounded-full bg-rose-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none text-rose-600 dark:text-rose-400">
-              {errorCount}
-            </span>
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={() => setMobilePane('inspector')}
-          className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all ${
-            mobilePane === 'inspector'
-              ? 'lg-active-lens text-zinc-950 dark:text-white'
-              : 'border-transparent text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
-          }`}
-        >
-          <span>Inspector</span>
-          <span className="rounded-full bg-zinc-500/15 px-1.5 py-0.5 font-mono text-[10px] leading-none text-zinc-600 dark:text-zinc-400">
-            {trace.hops.length}
-          </span>
-        </button>
+      {/* Mobile (<768px) Full-Width Editor | Inspector Segmented Toggle */}
+      <div className="shrink-0 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 md:hidden">
+        <div className="grid grid-cols-2 gap-1 rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-1">
+          <button
+            type="button"
+            onClick={() => setMobilePane('editor')}
+            className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-[7px] px-3 py-1.5 text-[12px] font-medium transition-colors ${
+              mobilePane === 'editor'
+                ? 'lg-active-lens text-[var(--text-primary)]'
+                : 'border border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <span>Editor</span>
+            {errorCount > 0 && (
+              <span className="rounded-full bg-[var(--status-err-bg)] px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none text-[var(--status-err)]">
+                {errorCount}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobilePane('inspector')}
+            className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-[7px] px-3 py-1.5 text-[12px] font-medium transition-colors ${
+              mobilePane === 'inspector'
+                ? 'lg-active-lens text-[var(--text-primary)]'
+                : 'border border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <span>Inspector</span>
+            {hasUrl && (
+              <span className="rounded-full bg-[var(--brand-primary-tint)] px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none text-[var(--text-secondary)]">
+                {trace.hops.length}
+              </span>
+            )}
+          </button>
+        </div>
       </div>
 
-      {/* Main Split-Pane IDE Workbench (side-by-side >= 900px, tabbed < 900px) */}
+      {/* Main Split-Pane Workspace (CSS Grid >= 768px, tabbed < 768px) */}
       <div
         ref={workspaceRef}
-        className="flex min-h-0 min-w-0 flex-1 overflow-hidden min-[900px]:flex-row"
+        data-workspace
+        className="flex min-h-0 min-w-0 flex-1 overflow-hidden md:grid md:h-[calc(100dvh-56px)]"
       >
-        {/* Left Pane: Config Editor (40% desktop default) */}
+        <style>{`
+          @media (min-width: 768px) {
+            [data-workspace] {
+              grid-template-columns: minmax(320px, ${leftWidth}%) 1px minmax(0, 1fr);
+            }
+          }
+        `}</style>
+
+        {/* Left Pane: Config Editor */}
         <section
           className={`${
             mobilePane === 'editor' ? 'flex w-full' : 'hidden'
-          } min-h-0 min-w-0 flex-col overflow-hidden bg-white min-[900px]:flex min-[900px]:border-r min-[900px]:border-[#e4e4e7] dark:bg-black dark:min-[900px]:border-[#1f1f23]`}
-          data-left-pane
+          } min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--bg-canvas)] md:flex md:w-auto`}
         >
-          <style>{`
-            @media (min-width: 900px) {
-              [data-left-pane] {
-                width: ${leftWidth}%;
-                min-width: 340px;
-                flex-shrink: 0;
-              }
-            }
-          `}</style>
           <ConfigEditor
             platform={platform}
             value={config}
             onChange={handleConfigChange}
             diagnostics={diagnostics}
-            loopLines={trace.loopLines}
+            loopLines={hasUrl ? trace.loopLines : []}
             highlightLine={highlightLine}
             highlightNonce={highlightNonce}
             theme={theme}
-            onFormatOrReset={handleResetSample}
+            onFormatOrReset={hasConfig || hasUrl ? handleReset : undefined}
+            resetLabel={activeSampleId ? 'Reset' : 'Clear'}
             ruleCount={parseResult.rules.length}
           />
         </section>
 
-        {/* Subtle Draggable Hairline Divider (Desktop >= 900px) */}
+        {/* Hairline Draggable Divider (Desktop >= 768px) */}
         <div
           onPointerDown={startResize}
           role="separator"
           aria-orientation="vertical"
           aria-label="Resize editor pane"
           title="Drag to resize panes"
-          className="group relative hidden w-1 shrink-0 cursor-col-resize items-center justify-center bg-transparent transition-colors hover:bg-indigo-400/35 min-[900px]:flex"
+          className="group relative hidden w-px shrink-0 cursor-col-resize bg-[var(--border-hairline)] transition-colors hover:bg-[var(--border-strong)] md:block"
         >
-          <div className="h-10 w-[2px] rounded-full bg-white/20 transition-colors group-hover:bg-indigo-300" />
+          <span className="absolute inset-y-0 -left-1 -right-1" />
         </div>
 
-        {/* Right Pane: Sticky URL Bar + Tabbed Analysis Workbench (~55% desktop) */}
+        {/* Right Pane: Inspector (ALWAYS VISIBLE on desktop >= 768px) */}
         <main
           className={`${
             mobilePane === 'inspector' ? 'flex w-full' : 'hidden'
-          } min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-transparent min-[900px]:flex`}
+          } min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--bg-canvas)] md:flex md:w-auto`}
         >
-          {/* Sticky Liquid Glass Test URL Bar */}
-          <div className="lg-surface shrink-0 border-b border-[#e4e4e7] px-3 py-2.5 sm:px-4 sm:py-3 dark:border-[#1f1f23]">
+          {/* Top Test URL Bar */}
+          <div className="shrink-0 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 sm:px-4 sm:py-3">
             <UrlTesterBar
               url={testUrl}
               onUrlChange={setTestUrl}
               onSubmitUrl={handleSubmitUrl}
               trace={trace}
+              hasUrl={hasUrl}
               quickUrls={activeQuickUrls}
-              onResetUrl={() => {
-                const sample = SAMPLE_CONFIGS.find((s) => s.platform === platform);
-                setTestUrl(sample?.testUrl ?? 'https://myapp.com/');
-              }}
+              onResetUrl={hasUrl ? () => setTestUrl('') : undefined}
             />
           </div>
 
-          {/* Segmented Liquid Glass Tab Bar */}
-          <div className="lg-surface flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#e4e4e7] px-3 py-2 sm:px-4 dark:border-[#1f1f23]">
-            <div className="lg-pill flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {/* Tab Strip */}
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 sm:px-4">
+            <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {(
                 [
                   { id: 'trace' as const, label: 'Trace & Hops', icon: Activity },
@@ -440,34 +445,34 @@ export function App() {
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`relative flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                    className={`relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[7px] px-3 py-1.5 text-[12px] font-medium whitespace-nowrap transition-colors ${
                       isActive
-                        ? 'text-zinc-950 dark:text-zinc-50'
-                        : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
+                        ? 'text-[var(--text-primary)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     {isActive && (
                       <motion.span
                         layoutId="activeWorkbenchTab"
-                        transition={{ type: 'spring', stiffness: 440, damping: 30, mass: 0.8 }}
-                        className="lg-active-lens absolute inset-0 rounded-lg"
+                        transition={{ type: 'spring', stiffness: 460, damping: 34, mass: 0.7 }}
+                        className="lg-active-lens absolute inset-0 rounded-[7px]"
                       />
                     )}
-                    <Icon className={`relative z-10 h-3.5 w-3.5 ${isActive ? 'text-indigo-600 dark:text-indigo-300' : ''}`} />
+                    <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" />
                     <span className="relative z-10">{tab.label}</span>
                     {tab.id === 'diagnostics' && diagnostics.length > 0 && (
                       <span
-                        className={`relative z-10 ml-0.5 rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none ${
+                        className={`relative z-10 ml-0.5 rounded-full border px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none ${
                           errorCount > 0
-                            ? 'bg-rose-500/18 text-rose-600 dark:text-rose-300'
-                            : 'bg-amber-500/18 text-amber-700 dark:text-amber-300'
+                            ? 'border-[var(--status-err)]/25 bg-[var(--status-err-bg)] text-[var(--status-err)]'
+                            : 'border-[var(--status-warn)]/25 bg-[var(--status-warn-bg)] text-[var(--status-warn)]'
                         }`}
                       >
                         {diagnostics.length}
                       </span>
                     )}
-                    {tab.id === 'trace' && (
-                      <span className="relative z-10 ml-0.5 rounded-full bg-zinc-500/15 px-1.5 py-0.5 font-mono text-[10px] leading-none text-zinc-600 dark:text-zinc-300">
+                    {tab.id === 'trace' && hasUrl && (
+                      <span className="relative z-10 ml-0.5 rounded-full bg-[var(--brand-primary-tint)] px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none text-[var(--text-secondary)]">
                         {trace.hops.length}
                       </span>
                     )}
@@ -476,8 +481,8 @@ export function App() {
               })}
             </div>
 
-            {activeTab === 'trace' && (
-              <div className="lg-pill flex items-center gap-0.5 rounded-lg border p-0.5">
+            {activeTab === 'trace' && hasUrl && (
+              <div className="flex items-center gap-0.5 rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-0.5">
                 {(
                   [
                     { id: 'both' as const, label: 'Split', icon: Layers },
@@ -492,10 +497,10 @@ export function App() {
                       key={mode.id}
                       type="button"
                       onClick={() => setTraceLayout(mode.id)}
-                      className={`${mode.id === 'both' ? 'hidden md:flex' : 'flex'} cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-all ${
+                      className={`${mode.id === 'both' ? 'hidden md:flex' : 'flex'} cursor-pointer items-center gap-1 rounded-[7px] px-2 py-1 text-[11px] font-medium transition-colors ${
                         active
-                          ? 'lg-active-lens text-zinc-900 dark:text-white'
-                          : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
+                          ? 'lg-active-lens text-[var(--text-primary)]'
+                          : 'border border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                       }`}
                     >
                       <Icon className="h-3 w-3" />
@@ -508,40 +513,84 @@ export function App() {
           </div>
 
           {/* Active Tab Body */}
-          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-white p-3 sm:p-4 dark:bg-black">
+          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-[var(--bg-canvas)] p-3 sm:p-5">
             <AnimatePresence mode="wait">
               {activeTab === 'trace' && (
                 <motion.div
                   key="trace"
-                  initial={{ opacity: 0, y: 6 }}
+                  initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ type: 'spring', stiffness: 420, damping: 32, mass: 0.7 }}
-                  className="flex h-full min-h-[380px] flex-col gap-4"
+                  exit={{ opacity: 0, y: -3 }}
+                  transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                  className="flex h-full min-h-[320px] flex-col gap-4"
                 >
-                  {(traceLayout === 'both' || traceLayout === 'graph') && (
-                    <div
-                      className={
-                        traceLayout === 'graph'
-                          ? 'lg-panel min-h-[360px] flex-1 overflow-hidden rounded-2xl border sm:min-h-[420px]'
-                          : 'lg-panel h-[320px] shrink-0 overflow-hidden rounded-2xl border'
-                      }
-                    >
-                      <HopGraph
-                        trace={trace}
-                        theme={theme}
-                        onJumpToLine={handleJumpToLine}
-                      />
+                  {!hasUrl ? (
+                    <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-6 py-12 text-center">
+                      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
+                        {hasConfig ? (
+                          <Search className="h-5 w-5" />
+                        ) : (
+                          <Activity className="h-5 w-5" />
+                        )}
+                      </div>
+                      <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
+                        {hasConfig
+                          ? 'Enter a URL to trace'
+                          : 'Paste routing rules to start debugging'}
+                      </h2>
+                      <p className="mt-1.5 max-w-md text-[13px] leading-[1.5] text-[var(--text-secondary)]">
+                        {hasConfig
+                          ? 'Type any path or full URL in the GET bar above to simulate redirect hops, rewrites, loops, and parameter captures against your rules.'
+                          : 'Add Netlify/Cloudflare _redirects, vercel.json, next.config.ts, or nginx.conf rules in the editor, then enter a test URL above — or load a sample preset to explore.'}
+                      </p>
+                      <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+                        {!hasConfig && (
+                          <button
+                            type="button"
+                            onClick={() => setMobilePane('editor')}
+                            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3.5 text-[12.5px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] md:hidden"
+                          >
+                            <Code2 className="h-3.5 w-3.5" />
+                            Open Editor
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={handleLoadDefaultSample}
+                          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3.5 text-[12.5px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
+                        >
+                          <Sparkles className="h-3.5 w-3.5 text-[var(--status-warn)]" />
+                          Load Sample
+                        </button>
+                      </div>
                     </div>
-                  )}
+                  ) : (
+                    <>
+                      {(traceLayout === 'both' || traceLayout === 'graph') && (
+                        <div
+                          className={
+                            traceLayout === 'graph'
+                              ? 'min-h-[360px] flex-1 overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] sm:min-h-[420px]'
+                              : 'h-[310px] shrink-0 overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)]'
+                          }
+                        >
+                          <HopGraph
+                            trace={trace}
+                            theme={theme}
+                            onJumpToLine={handleJumpToLine}
+                          />
+                        </div>
+                      )}
 
-                  {(traceLayout === 'both' || traceLayout === 'waterfall') && (
-                    <div className="min-h-0 flex-1">
-                      <TraceWaterfall
-                        trace={trace}
-                        onJumpToLine={handleJumpToLine}
-                      />
-                    </div>
+                      {(traceLayout === 'both' || traceLayout === 'waterfall') && (
+                        <div className="min-h-0 flex-1">
+                          <TraceWaterfall
+                            trace={trace}
+                            onJumpToLine={handleJumpToLine}
+                          />
+                        </div>
+                      )}
+                    </>
                   )}
                 </motion.div>
               )}
@@ -549,15 +598,18 @@ export function App() {
               {activeTab === 'diagnostics' && (
                 <motion.div
                   key="diagnostics"
-                  initial={{ opacity: 0, y: 6 }}
+                  initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ type: 'spring', stiffness: 420, damping: 32, mass: 0.7 }}
+                  exit={{ opacity: 0, y: -3 }}
+                  transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                  className="h-full"
                 >
                   <DiagnosticsPanel
                     diagnostics={diagnostics}
                     onJumpToLine={handleJumpToLine}
                     ruleCount={parseResult.rules.length}
+                    hasConfig={hasConfig}
+                    onLoadSample={handleLoadDefaultSample}
                   />
                 </motion.div>
               )}
@@ -565,10 +617,11 @@ export function App() {
               {activeTab === 'translator' && (
                 <motion.div
                   key="translator"
-                  initial={{ opacity: 0, y: 6 }}
+                  initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ type: 'spring', stiffness: 420, damping: 32, mass: 0.7 }}
+                  exit={{ opacity: 0, y: -3 }}
+                  transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                  className="h-full"
                 >
                   <TranslatorView
                     sourcePlatform={platform}
@@ -581,7 +634,6 @@ export function App() {
             </AnimatePresence>
           </div>
         </main>
-      </div>
       </div>
 
       {/* Cmd+K Command Palette */}
@@ -598,17 +650,17 @@ export function App() {
         diagnostics={diagnostics}
       />
 
-      {/* Subtle Liquid Glass Toast Notification */}
+      {/* Minimal Toast Notification */}
       <AnimatePresence>
         {toast && (
           <motion.div
-            initial={{ opacity: 0, y: 12, scale: 0.96 }}
+            initial={{ opacity: 0, y: 10, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.96 }}
-            transition={{ type: 'spring', stiffness: 460, damping: 30 }}
-            className="lg-modal pointer-events-none fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-zinc-900 dark:text-zinc-100"
+            exit={{ opacity: 0, y: 6, scale: 0.98 }}
+            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+            className="lg-modal pointer-events-none fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full px-4 py-2 text-[12px] font-medium text-[var(--text-primary)]"
           >
-            <Check className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-400" />
+            <Check className="h-3.5 w-3.5 text-[var(--status-ok)]" />
             <span>{toast}</span>
           </motion.div>
         )}

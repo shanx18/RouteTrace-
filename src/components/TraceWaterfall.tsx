@@ -70,65 +70,48 @@ function extractHost(url: string): string | null {
 }
 
 const TONE_DOT: Record<HopTone, string> = {
-  emerald:
-    'bg-emerald-500 ring-emerald-500/20 dark:bg-emerald-400 dark:ring-emerald-400/20 shadow-[0_0_12px_rgba(16,185,129,0.45)]',
-  amber:
-    'bg-amber-500 ring-amber-500/20 dark:bg-amber-400 dark:ring-amber-400/20 shadow-[0_0_12px_rgba(245,158,11,0.4)]',
-  rose:
-    'bg-rose-500 ring-rose-500/25 dark:bg-rose-500 dark:ring-rose-500/25 shadow-[0_0_14px_rgba(244,63,94,0.55)]',
-  cyan:
-    'bg-cyan-500 ring-cyan-500/20 dark:bg-cyan-400 dark:ring-cyan-400/20 shadow-[0_0_12px_rgba(6,182,212,0.4)]',
-  indigo:
-    'bg-indigo-500 ring-indigo-500/20 dark:bg-indigo-400 dark:ring-indigo-400/20 shadow-[0_0_12px_rgba(99,102,241,0.45)]',
-  zinc: 'bg-zinc-400 ring-zinc-400/20 dark:bg-zinc-500 dark:ring-zinc-500/20',
+  emerald: 'bg-[var(--status-ok)] ring-[var(--status-ok-bg)]',
+  amber: 'bg-[var(--status-warn)] ring-[var(--status-warn-bg)]',
+  rose: 'bg-[var(--status-err)] ring-[var(--status-err-bg)]',
+  cyan: 'bg-[var(--status-info)] ring-[var(--status-info-bg)]',
+  indigo: 'bg-[var(--brand-primary)] ring-[var(--brand-primary-tint)]',
+  zinc: 'bg-zinc-400 ring-zinc-100 dark:bg-zinc-500 dark:ring-zinc-900',
 };
 
 const TONE_BADGE: Record<HopTone, string> = {
-  emerald:
-    'bg-emerald-500/10 text-emerald-700 border-emerald-500/25 dark:text-emerald-300 dark:border-emerald-500/30',
-  amber:
-    'bg-amber-500/10 text-amber-700 border-amber-500/25 dark:text-amber-300 dark:border-amber-500/30',
-  rose:
-    'bg-rose-500/10 text-rose-700 border-rose-500/30 dark:text-rose-300 dark:border-rose-500/35',
-  cyan:
-    'bg-cyan-500/10 text-cyan-700 border-cyan-500/25 dark:text-cyan-300 dark:border-cyan-500/30',
-  indigo:
-    'bg-indigo-500/10 text-indigo-700 border-indigo-500/25 dark:text-indigo-300 dark:border-indigo-500/30',
-  zinc:
-    'bg-zinc-100 text-zinc-700 border-zinc-300 dark:bg-zinc-800/80 dark:text-zinc-300 dark:border-zinc-700',
+  emerald: 'bg-[var(--status-ok-bg)] text-[var(--status-ok)] border-[var(--status-ok)]/25',
+  amber: 'bg-[var(--status-warn-bg)] text-[var(--status-warn)] border-[var(--status-warn)]/25',
+  rose: 'bg-[var(--status-err-bg)] text-[var(--status-err)] border-[var(--status-err)]/25',
+  cyan: 'bg-[var(--status-info-bg)] text-[var(--status-info)] border-[var(--status-info)]/25',
+  indigo: 'bg-[var(--brand-primary-tint)] text-[var(--text-primary)] border-[var(--border-hairline)]',
+  zinc: 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-[var(--border-hairline)]',
 };
 
 const TONE_CARD_ACCENT: Record<HopTone, string> = {
-  emerald: 'border-l-emerald-500/80 dark:border-l-emerald-400/80',
-  amber: 'border-l-amber-500/80 dark:border-l-amber-400/80',
-  rose: 'border-l-rose-500 dark:border-l-rose-500 border-rose-500/35 dark:border-rose-500/35',
-  cyan: 'border-l-cyan-500/80 dark:border-l-cyan-400/80',
-  indigo: 'border-l-indigo-500/80 dark:border-l-indigo-400/80',
-  zinc: 'border-l-zinc-400 dark:border-l-zinc-600',
+  emerald: 'border-l-[var(--status-ok)]',
+  amber: 'border-l-[var(--status-warn)]',
+  rose: 'border-l-[var(--status-err)] border-[var(--status-err)]/35',
+  cyan: 'border-l-[var(--status-info)]',
+  indigo: 'border-l-[var(--brand-primary)]',
+  zinc: 'border-l-[var(--border-strong)]',
 };
 
 const TONE_NOTE: Record<HopTone, string> = {
-  emerald:
-    'bg-emerald-500/[0.06] border-emerald-500/20 text-emerald-800 dark:text-emerald-200',
-  amber:
-    'bg-amber-500/[0.06] border-amber-500/20 text-amber-800 dark:text-amber-200',
-  rose:
-    'bg-rose-500/[0.08] border-rose-500/25 text-rose-800 dark:text-rose-200',
-  cyan:
-    'bg-cyan-500/[0.06] border-cyan-500/20 text-cyan-800 dark:text-cyan-200',
-  indigo:
-    'bg-indigo-500/[0.06] border-indigo-500/20 text-indigo-800 dark:text-indigo-200',
-  zinc:
-    'bg-zinc-100/80 border-zinc-200 text-zinc-700 dark:bg-zinc-800/40 dark:border-zinc-700/60 dark:text-zinc-300',
+  emerald: 'bg-[var(--status-ok-bg)] border-[var(--status-ok)]/20 text-[var(--text-primary)]',
+  amber: 'bg-[var(--status-warn-bg)] border-[var(--status-warn)]/20 text-[var(--text-primary)]',
+  rose: 'bg-[var(--status-err-bg)] border-[var(--status-err)]/20 text-[var(--text-primary)]',
+  cyan: 'bg-[var(--status-info-bg)] border-[var(--status-info)]/20 text-[var(--text-primary)]',
+  indigo: 'bg-[var(--bg-subtle)] border-[var(--border-hairline)] text-[var(--text-primary)]',
+  zinc: 'bg-[var(--bg-subtle)] border-[var(--border-hairline)] text-[var(--text-secondary)]',
 };
 
 const TONE_RAIL: Record<HopTone, string> = {
-  emerald: 'from-emerald-500/60 to-zinc-300 dark:from-emerald-400/50 dark:to-[#27272A]',
-  amber: 'from-amber-500/60 to-zinc-300 dark:from-amber-400/50 dark:to-[#27272A]',
-  rose: 'from-rose-500/70 to-rose-500/20 dark:from-rose-500/60 dark:to-rose-500/15',
-  cyan: 'from-cyan-500/60 to-zinc-300 dark:from-cyan-400/50 dark:to-[#27272A]',
-  indigo: 'from-indigo-500/60 to-zinc-300 dark:from-indigo-400/50 dark:to-[#27272A]',
-  zinc: 'from-zinc-300 to-zinc-200 dark:from-zinc-700 dark:to-[#27272A]',
+  emerald: 'from-[var(--border-strong)] to-[var(--border-hairline)]',
+  amber: 'from-[var(--border-strong)] to-[var(--border-hairline)]',
+  rose: 'from-[var(--status-err)]/60 to-[var(--status-err)]/20',
+  cyan: 'from-[var(--border-strong)] to-[var(--border-hairline)]',
+  indigo: 'from-[var(--border-strong)] to-[var(--border-hairline)]',
+  zinc: 'from-[var(--border-strong)] to-[var(--border-hairline)]',
 };
 
 export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
@@ -219,7 +202,7 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
 
                 {/* Hop Card */}
                 <div
-                  className={`lg-panel group mb-3 flex-1 overflow-hidden rounded-2xl border border-l-[3px] p-3.5 transition-all hover:brightness-[1.03] ${TONE_CARD_ACCENT[tone]} ${
+                  className={`group mb-3 flex-1 overflow-hidden rounded-xl border border-[var(--border-hairline)] border-l-[3px] bg-[var(--bg-elevated)] p-3.5 transition-colors hover:border-[var(--border-strong)] ${TONE_CARD_ACCENT[tone]} ${
                     isLast ? 'mb-0' : ''
                   }`}
                 >

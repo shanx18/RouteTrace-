@@ -1,0 +1,25 @@
+# Version control & local secrets
+.git/
+.github/
+.agents/
+.env*
+
+# Virtual environments & Python caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Build caches & test outputs
+.next/cache/
+node_modules/.cache/
+.cache/
+.turbo/
+coverage/
+*.map
+*.d.ts
+*.tsbuildinfo
+
+# Keep runtime artifacts (dist/, node_modules/) unignored
+!dist/
+!node_modules/

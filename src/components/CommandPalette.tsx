@@ -346,9 +346,9 @@ export function CommandPalette({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
+            transition={{ duration: 0.14 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/55 backdrop-blur-[3px]"
+            className="fixed inset-0 bg-black/45"
           />
 
           {/* Modal panel */}
@@ -461,7 +461,7 @@ export function CommandPalette({
             </div>
 
             {/* Footer hints */}
-            <div className="flex items-center justify-between border-t border-[var(--rt-border)] bg-white px-3.5 py-2 text-[10.5px] text-[var(--rt-subtle)] dark:bg-black">
+            <div className="flex items-center justify-between border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3.5 py-2 text-[10.5px] text-[var(--text-muted)]">
               <div className="flex items-center gap-3">
                 <span className="inline-flex items-center gap-1">
                   <kbd className="rounded border border-[var(--rt-border)] bg-[var(--rt-panel)] px-1 font-mono text-[9.5px]">
