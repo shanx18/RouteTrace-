@@ -200,7 +200,7 @@ export function TranslatorView({
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
       {/* Target Platform Selector Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 dark:border-[#27272A] dark:bg-[#111113]">
+      <div className="lg-panel flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-[#A1A1AA]">
             <Sparkles className="h-3.5 w-3.5 text-indigo-500 dark:text-indigo-400" />
@@ -218,10 +218,10 @@ export function TranslatorView({
                   onClick={() => setTargetPlatform(p)}
                   className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-all ${
                     isSelected
-                      ? 'border-indigo-500/60 bg-indigo-50 text-indigo-700 shadow-[0_0_16px_rgba(99,102,241,0.14)] dark:border-indigo-500/50 dark:bg-indigo-500/15 dark:text-indigo-200'
+                      ? 'border-indigo-500/60 bg-indigo-50 text-indigo-700 dark:border-indigo-500/50 dark:bg-indigo-500/15 dark:text-indigo-200'
                       : isSource
-                        ? 'border-zinc-200/80 bg-zinc-50 text-zinc-400 hover:border-zinc-300 hover:text-zinc-600 dark:border-[#27272A] dark:bg-[#09090B]/60 dark:text-[#71717A] dark:hover:text-[#A1A1AA]'
-                        : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:text-zinc-900 dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#D4D4D8] dark:hover:border-[#3F3F46] dark:hover:text-[#FAFAFA]'
+                        ? 'border-[#e4e4e7] bg-white text-zinc-500 hover:border-zinc-300 hover:text-zinc-800 dark:border-[#27272a] dark:bg-black dark:text-zinc-500 dark:hover:text-zinc-300'
+                        : 'border-[#e4e4e7] bg-white text-zinc-800 hover:border-zinc-300 hover:text-zinc-950 dark:border-[#27272a] dark:bg-black dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:text-white'
                   }`}
                 >
                   <span>{meta.shortLabel}</span>
@@ -249,8 +249,8 @@ export function TranslatorView({
       <div
         className={`rounded-xl border px-3.5 py-2.5 ${
           isLossy
-            ? 'border-amber-200 bg-amber-50/70 dark:border-amber-500/30 dark:bg-amber-500/[0.07]'
-            : 'border-emerald-200 bg-emerald-50/60 dark:border-emerald-500/25 dark:bg-emerald-500/[0.06]'
+            ? 'border-amber-500/45 bg-white dark:border-amber-500/45 dark:bg-black'
+            : 'border-emerald-500/40 bg-white dark:border-emerald-500/40 dark:bg-black'
         }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -260,19 +260,26 @@ export function TranslatorView({
             ) : (
               <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
             )}
-            <span className="text-xs font-medium text-zinc-900 dark:text-[#FAFAFA]">
+            <span className="text-xs font-medium text-zinc-950 dark:text-white">
               <span className="font-mono font-semibold">{rules.length}</span>{' '}
               {rules.length === 1 ? 'rule' : 'rules'} translated from{' '}
               <span className="font-semibold">{sourceMeta.label}</span> to{' '}
               <span className="font-semibold">{targetMeta.label}</span>
             </span>
 
-            {isLossy ? (
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100/80 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/20 dark:text-amber-200">
-                {translation.lossyCount} lossy {translation.lossyCount === 1 ? 'conversion' : 'conversions'}
+            {translation.notes.length > 0 ? (
+              <span
+                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10.5px] font-semibold ${
+                  isLossy
+                    ? 'border-amber-500/45 bg-amber-500/10 text-amber-900 dark:border-amber-500/45 dark:bg-amber-500/15 dark:text-amber-200'
+                    : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200'
+                }`}
+              >
+                {translation.notes.length} {isLossy ? 'conversion ' : ''}
+                {translation.notes.length === 1 ? 'note' : 'notes'}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-100/80 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-500/20 dark:text-emerald-200">
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200">
                 100% Fidelity
               </span>
             )}
@@ -316,23 +323,23 @@ export function TranslatorView({
       <div className={`grid min-h-0 flex-1 gap-3 ${showSource ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'}`}>
         {/* Optional Source Pane */}
         {showSource && (
-          <div className="flex min-h-[220px] min-w-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#111113]">
-            <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50/90 px-3 py-2 dark:border-[#27272A] dark:bg-[#141417]">
+          <div className="flex min-h-[220px] min-w-0 flex-col overflow-hidden rounded-xl border border-[#e4e4e7] bg-white dark:border-[#1f1f23] dark:bg-black">
+            <div className="flex items-center justify-between border-b border-[#e4e4e7] bg-white px-3 py-2 dark:border-[#1f1f23] dark:bg-black">
               <div className="flex items-center gap-2">
-                <FileCode2 className="h-3.5 w-3.5 text-zinc-500 dark:text-[#71717A]" />
-                <span className="font-mono text-xs font-medium text-zinc-900 dark:text-[#FAFAFA]">
+                <FileCode2 className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
+                <span className="font-mono text-xs font-medium text-zinc-950 dark:text-white">
                   {sourceMeta.filename}
                 </span>
-                <span className="rounded bg-zinc-200/80 px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase text-zinc-600 dark:bg-[#27272A] dark:text-[#A1A1AA]">
+                <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
                   Source
                 </span>
               </div>
-              <span className="font-mono text-[11px] text-zinc-500 dark:text-[#71717A]">
+              <span className="font-mono text-[11px] text-zinc-600 dark:text-zinc-400">
                 {sourceLines.length} lines
               </span>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-auto bg-white py-2 font-mono text-[12px] leading-6 dark:bg-[#0B0B0E]">
+            <div className="min-h-0 flex-1 overflow-auto bg-white py-2 font-mono text-[12px] leading-6 dark:bg-black">
               {sourceLines.map((line, i) => (
                 <div
                   key={i}
@@ -350,9 +357,9 @@ export function TranslatorView({
           </div>
         )}
 
-        {/* Target Pane (full width, zero horizontal clipping) */}
-        <div className="flex min-h-[260px] min-w-0 flex-col overflow-hidden rounded-xl border border-indigo-200 bg-white dark:border-indigo-500/30 dark:bg-[#111113]">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-50/90 px-3 py-2 dark:border-[#27272A] dark:bg-[#141417]">
+        {/* Target Pane (full width, zero horizontal clipping, high-contrast code well) */}
+        <div className="lg-panel flex min-h-[260px] min-w-0 flex-col overflow-hidden rounded-2xl border border-indigo-300/60 dark:border-indigo-400/28">
+          <div className="lg-surface flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/70 px-3 py-2 dark:border-white/[0.08]">
             <div className="flex items-center gap-2">
               <FileCode2 className="h-3.5 w-3.5 text-indigo-500 dark:text-indigo-400" />
               <span className="font-mono text-xs font-medium text-zinc-900 dark:text-[#FAFAFA]">
@@ -372,8 +379,8 @@ export function TranslatorView({
                 onClick={() => setShowSource((prev) => !prev)}
                 className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
                   showSource
-                    ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-500/40 dark:bg-indigo-500/15 dark:text-indigo-200'
-                    : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-900 dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#A1A1AA] dark:hover:border-[#3F3F46] dark:hover:text-[#FAFAFA]'
+                    ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-500/45 dark:bg-indigo-500/15 dark:text-indigo-200'
+                    : 'border-[#e4e4e7] bg-white text-zinc-700 hover:border-zinc-300 hover:text-zinc-950 dark:border-[#27272a] dark:bg-black dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-white'
                 }`}
               >
                 {showSource ? 'Hide Source' : 'Compare Source'}
@@ -383,8 +390,8 @@ export function TranslatorView({
                 onClick={handleCopy}
                 className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
                   copied
-                    ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300'
-                    : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:text-zinc-900 dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#D4D4D8] dark:hover:border-[#3F3F46] dark:hover:text-[#FAFAFA]'
+                    ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-500/45 dark:bg-emerald-500/15 dark:text-emerald-300'
+                    : 'border-[#e4e4e7] bg-white text-zinc-700 hover:border-zinc-300 hover:text-zinc-950 dark:border-[#27272a] dark:bg-black dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-white'
                 }`}
               >
                 {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
@@ -401,15 +408,16 @@ export function TranslatorView({
             </div>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-white py-2 font-mono text-[12px] leading-6 dark:bg-[#0B0B0E]">
+          <div className="lg-code-well min-h-0 flex-1 overflow-y-auto overflow-x-hidden py-2 font-mono text-[12px] leading-6">
             {targetLines.map((line, i) => {
               const flag = targetDiffFlags[i];
-              const rowBg =
-                flag === 'added'
+              const rowBg = showSource
+                ? flag === 'added'
                   ? 'bg-emerald-50/70 dark:bg-emerald-500/[0.08]'
                   : flag === 'converted'
                     ? 'bg-cyan-50/45 dark:bg-cyan-500/[0.045]'
-                    : '';
+                    : ''
+                : '';
               const barCls =
                 flag === 'added'
                   ? 'text-emerald-600 dark:text-emerald-400'
@@ -423,12 +431,14 @@ export function TranslatorView({
                   key={i}
                   className={`flex min-w-0 items-baseline px-2.5 ${rowBg} hover:bg-zinc-50/80 dark:hover:bg-white/[0.03]`}
                 >
-                  <span className="w-8 shrink-0 select-none pr-2 text-right text-[11px] text-zinc-400 dark:text-[#52525B]">
+                  <span className="w-8 shrink-0 select-none pr-3 text-right text-[11px] text-zinc-400 dark:text-[#52525B]">
                     {i + 1}
                   </span>
-                  <span className={`w-3.5 shrink-0 select-none text-center text-[11px] font-semibold ${barCls}`}>
-                    {marker}
-                  </span>
+                  {showSource && (
+                    <span className={`w-3.5 shrink-0 select-none text-center text-[11px] font-semibold ${barCls}`}>
+                      {marker}
+                    </span>
+                  )}
                   <span className="min-w-0 flex-1 whitespace-pre-wrap break-words text-zinc-800 dark:text-[#E4E4E7]">
                     {renderTokenizedLine(line, targetPlatform, isDark)}
                   </span>

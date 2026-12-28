@@ -1,6 +1,17 @@
-node_modules
-dist
-dist-ssr
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
 *.local
+
+# TypeScript build cache & OS junk
 *.tsbuildinfo
 .DS_Store
+Thumbs.db

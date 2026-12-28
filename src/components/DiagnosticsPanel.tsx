@@ -170,7 +170,7 @@ export function DiagnosticsPanel({
 
   if (diagnostics.length === 0) {
     return (
-      <div className="flex h-full min-h-[280px] flex-col items-center justify-center rounded-xl border border-zinc-200 bg-white px-6 py-12 text-center dark:border-[#27272A] dark:bg-[#111113]">
+      <div className="flex h-full min-h-[280px] flex-col items-center justify-center rounded-xl border border-[#e4e4e7] bg-white px-6 py-12 text-center dark:border-[#1f1f23] dark:bg-black">
         <div className="relative mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-emerald-200 bg-emerald-50 shadow-[0_0_40px_rgba(16,185,129,0.18)] dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:shadow-[0_0_48px_rgba(16,185,129,0.2)]">
           <ShieldCheck className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
         </div>
@@ -197,38 +197,38 @@ export function DiagnosticsPanel({
     <div className="flex h-full min-h-0 flex-col gap-3">
       {/* Summary Metric Strip */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <div className="flex items-center justify-between rounded-lg border border-zinc-200 bg-white px-3 py-2.5 dark:border-[#27272A] dark:bg-[#111113]">
+        <div className="lg-panel flex items-center justify-between rounded-xl border px-3 py-2.5">
           <div>
-            <p className="text-[11px] font-medium text-zinc-500 dark:text-[#71717A]">Errors</p>
+            <p className="text-[11px] font-medium text-zinc-500 dark:text-[#90909A]">Errors</p>
             <p className="font-mono text-lg font-semibold text-rose-600 dark:text-rose-400">
               {stats.errors}
             </p>
           </div>
-          <AlertCircle className="h-4 w-4 text-rose-500/70" />
+          <AlertCircle className="h-4 w-4 text-rose-500/75" />
         </div>
 
-        <div className="flex items-center justify-between rounded-lg border border-zinc-200 bg-white px-3 py-2.5 dark:border-[#27272A] dark:bg-[#111113]">
+        <div className="lg-panel flex items-center justify-between rounded-xl border px-3 py-2.5">
           <div>
-            <p className="text-[11px] font-medium text-zinc-500 dark:text-[#71717A]">Warnings</p>
+            <p className="text-[11px] font-medium text-zinc-500 dark:text-[#90909A]">Warnings</p>
             <p className="font-mono text-lg font-semibold text-amber-600 dark:text-amber-400">
               {stats.warnings}
             </p>
           </div>
-          <AlertTriangle className="h-4 w-4 text-amber-500/70" />
+          <AlertTriangle className="h-4 w-4 text-amber-500/75" />
         </div>
 
-        <div className="flex items-center justify-between rounded-lg border border-zinc-200 bg-white px-3 py-2.5 dark:border-[#27272A] dark:bg-[#111113]">
+        <div className="lg-panel flex items-center justify-between rounded-xl border px-3 py-2.5">
           <div>
-            <p className="text-[11px] font-medium text-zinc-500 dark:text-[#71717A]">Info</p>
+            <p className="text-[11px] font-medium text-zinc-500 dark:text-[#90909A]">Info</p>
             <p className="font-mono text-lg font-semibold text-cyan-600 dark:text-cyan-400">
               {stats.info}
             </p>
           </div>
-          <Info className="h-4 w-4 text-cyan-500/70" />
+          <Info className="h-4 w-4 text-cyan-500/75" />
         </div>
 
-        <div className="flex flex-col justify-between rounded-lg border border-zinc-200 bg-white px-3 py-2.5 dark:border-[#27272A] dark:bg-[#111113]">
-          <p className="text-[11px] font-medium text-zinc-500 dark:text-[#71717A]">Health</p>
+        <div className="lg-panel flex flex-col justify-between rounded-xl border px-3 py-2.5">
+          <p className="text-[11px] font-medium text-zinc-500 dark:text-[#90909A]">Health</p>
           <div className="mt-1 flex items-center justify-between gap-1">
             <span
               className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium ${health.cls}`}
@@ -253,8 +253,8 @@ export function DiagnosticsPanel({
                 onClick={() => setActiveFilter(f.key)}
                 className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
                   isActive
-                    ? 'border-indigo-500/50 bg-indigo-50 text-indigo-700 shadow-[0_0_16px_rgba(99,102,241,0.12)] dark:border-indigo-500/50 dark:bg-indigo-500/15 dark:text-indigo-200'
-                    : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-900 dark:border-[#27272A] dark:bg-[#111113] dark:text-[#A1A1AA] dark:hover:border-[#3F3F46] dark:hover:text-[#FAFAFA]'
+                    ? 'border-indigo-500/50 bg-indigo-50 text-indigo-700 dark:border-indigo-500/50 dark:bg-indigo-500/15 dark:text-indigo-200'
+                    : 'border-[#e4e4e7] bg-white text-zinc-700 hover:border-zinc-300 hover:text-zinc-950 dark:border-[#27272a] dark:bg-black dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-white'
                 }`}
               >
                 <span>{f.label}</span>
@@ -262,7 +262,7 @@ export function DiagnosticsPanel({
                   className={`rounded px-1 font-mono text-[10px] ${
                     isActive
                       ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/25 dark:text-indigo-200'
-                      : 'bg-zinc-100 text-zinc-500 dark:bg-[#1E1E22] dark:text-[#71717A]'
+                      : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'
                   }`}
                 >
                   {count}
@@ -271,7 +271,7 @@ export function DiagnosticsPanel({
             );
           })}
         </div>
-        <span className="font-mono text-[11px] text-zinc-500 dark:text-[#71717A]">
+        <span className="inline-flex shrink-0 items-center rounded-full border border-[#e4e4e7] bg-white px-2.5 py-0.5 font-mono text-[11px] font-medium text-zinc-800 dark:border-[#27272a] dark:bg-black dark:text-zinc-200">
           {ruleCount} {ruleCount === 1 ? 'rule' : 'rules'} scanned
         </span>
       </div>
@@ -279,14 +279,14 @@ export function DiagnosticsPanel({
       {/* Diagnostic Cards */}
       <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-1">
         {filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 py-10 text-center dark:border-[#27272A] dark:bg-[#111113]/60">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#e4e4e7] bg-white py-10 text-center dark:border-[#27272a] dark:bg-black">
             <p className="text-sm font-medium text-zinc-700 dark:text-[#A1A1AA]">
               No diagnostics in this category.
             </p>
             <button
               type="button"
               onClick={() => setActiveFilter('all')}
-              className="mt-2 rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-indigo-600 hover:bg-zinc-50 dark:border-[#27272A] dark:bg-[#09090B] dark:text-indigo-400 dark:hover:bg-[#18181B]"
+              className="mt-2 rounded-md border border-[#e4e4e7] bg-white px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-zinc-50 dark:border-[#27272a] dark:bg-black dark:text-indigo-300 dark:hover:bg-zinc-900"
             >
               Show all ({diagnostics.length})
             </button>
@@ -311,7 +311,7 @@ export function DiagnosticsPanel({
                     onJumpToLine(d.line);
                   }
                 }}
-                className={`group cursor-pointer rounded-lg border border-l-[3px] border-zinc-200 bg-white p-3.5 text-left transition-all hover:border-zinc-300 hover:bg-zinc-50/80 dark:border-[#27272A] dark:bg-[#111113] dark:hover:border-[#3F3F46] dark:hover:bg-[#151519] ${sev.border}`}
+                className={`lg-panel group cursor-pointer rounded-xl border border-l-[3px] p-3.5 text-left transition-all hover:brightness-[1.035] ${sev.border}`}
               >
                 {/* Header Row */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -323,7 +323,7 @@ export function DiagnosticsPanel({
                       {cat.label}
                     </span>
 
-                    <span className="inline-flex items-center rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 font-mono text-[11px] font-medium text-zinc-800 group-hover:border-indigo-300 group-hover:text-indigo-700 dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#E4E4E7] dark:group-hover:border-indigo-500/40 dark:group-hover:text-indigo-300">
+                    <span className="inline-flex items-center rounded border border-[#e4e4e7] bg-white px-1.5 py-0.5 font-mono text-[11px] font-medium text-zinc-800 group-hover:border-indigo-300 group-hover:text-indigo-700 dark:border-[#27272a] dark:bg-black dark:text-zinc-200 dark:group-hover:border-indigo-500/40 dark:group-hover:text-indigo-300">
                       Line {d.line}
                       {d.endLine && d.endLine > d.line ? `–${d.endLine}` : ''}
                     </span>

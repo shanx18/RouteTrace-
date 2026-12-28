@@ -356,8 +356,8 @@ export function CommandPalette({
             initial={{ opacity: 0, scale: 0.96, y: -10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: -6 }}
-            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-            className="rt-popover relative z-10 flex w-full max-w-[580px] flex-col overflow-hidden rounded-2xl"
+            transition={{ type: 'spring', stiffness: 460, damping: 32, mass: 0.8 }}
+            className="lg-modal relative z-10 flex w-full max-w-[580px] flex-col overflow-hidden rounded-2xl"
           >
             {/* Search input row */}
             <div className="flex items-center gap-2.5 border-b border-[var(--rt-border)] px-4 py-3">
@@ -461,7 +461,7 @@ export function CommandPalette({
             </div>
 
             {/* Footer hints */}
-            <div className="flex items-center justify-between border-t border-[var(--rt-border)] bg-[var(--rt-bg-subtle)] px-3.5 py-2 text-[10.5px] text-[var(--rt-subtle)]">
+            <div className="flex items-center justify-between border-t border-[var(--rt-border)] bg-white px-3.5 py-2 text-[10.5px] text-[var(--rt-subtle)] dark:bg-black">
               <div className="flex items-center gap-3">
                 <span className="inline-flex items-center gap-1">
                   <kbd className="rounded border border-[var(--rt-border)] bg-[var(--rt-panel)] px-1 font-mono text-[9.5px]">

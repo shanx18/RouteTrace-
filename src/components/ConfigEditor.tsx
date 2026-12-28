@@ -349,8 +349,8 @@ function createEditorTheme(isDark: boolean) {
     {
       '&': {
         height: '100%',
-        backgroundColor: isDark ? '#0B0B0E' : '#FFFFFF',
-        color: isDark ? '#E4E4E7' : '#18181B',
+        backgroundColor: isDark ? '#000000' : '#FFFFFF',
+        color: isDark ? '#FFFFFF' : '#09090B',
         fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
         fontSize: '12.5px',
       },
@@ -358,18 +358,20 @@ function createEditorTheme(isDark: boolean) {
         fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
         lineHeight: '1.65',
         overflow: 'auto',
+        backgroundColor: isDark ? '#000000' : '#FFFFFF',
       },
       '.cm-content': {
         padding: '10px 0',
         caretColor: '#6366F1',
       },
       '.cm-line': {
-        padding: '0 14px 0 8px',
+        padding: '0 18px 0 8px',
+        whiteSpace: 'pre',
         transition: 'background-color 180ms ease',
       },
       '.cm-gutters': {
-        backgroundColor: isDark ? '#0E0E11' : '#F8FAFC',
-        color: isDark ? '#52525B' : '#94A3B8',
+        backgroundColor: isDark ? '#000000' : '#FFFFFF',
+        color: isDark ? '#71717A' : '#71717A',
         borderRight: `1px solid ${isDark ? '#1F1F23' : '#E4E4E7'}`,
         fontSize: '11.5px',
         paddingLeft: '6px',
@@ -381,11 +383,11 @@ function createEditorTheme(isDark: boolean) {
         boxSizing: 'border-box',
       },
       '.cm-activeLine': {
-        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.025)' : 'rgba(9, 9, 11, 0.025)',
+        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.035)' : 'rgba(9, 9, 11, 0.03)',
       },
       '.cm-activeLineGutter': {
-        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(9, 9, 11, 0.04)',
-        color: isDark ? '#D4D4D8' : '#18181B',
+        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(9, 9, 11, 0.045)',
+        color: isDark ? '#FFFFFF' : '#09090B',
       },
       '&.cm-focused .cm-cursor': {
         borderLeftColor: '#6366F1',
@@ -507,15 +509,40 @@ export function ConfigEditor({
 
   const diagnosticsByLine = useMemo(() => {
     const map = new Map<number, Diagnostic[]>();
+    const addToLine = (lineNo: number, diag: Diagnostic) => {
+      if (!Number.isFinite(lineNo) || lineNo < 1) return;
+      const existing = map.get(lineNo);
+      if (existing) {
+        if (!existing.includes(diag)) existing.push(diag);
+      } else {
+        map.set(lineNo, [diag]);
+      }
+    };
     for (const d of diagnostics) {
-      const existing = map.get(d.line);
-      if (existing) existing.push(d);
-      else map.set(d.line, [d]);
+      addToLine(d.line, d);
+      if (d.category === 'infinite-loop' && d.relatedLines?.length) {
+        for (const rl of d.relatedLines) {
+          addToLine(rl, d);
+        }
+      }
     }
     return map;
   }, [diagnostics]);
 
-  const loopLineSet = useMemo(() => new Set(loopLines), [loopLines]);
+  const loopLineSet = useMemo(() => {
+    const set = new Set(loopLines);
+    for (const d of diagnostics) {
+      if (d.category === 'infinite-loop') {
+        if (d.line >= 1) set.add(d.line);
+        if (d.relatedLines?.length) {
+          for (const rl of d.relatedLines) {
+            if (rl >= 1) set.add(rl);
+          }
+        }
+      }
+    }
+    return set;
+  }, [loopLines, diagnostics]);
 
   const extensions = useMemo(() => {
     const langExt =
@@ -534,7 +561,6 @@ export function ConfigEditor({
       annotationsField,
       lineDecorationsField,
       diagnosticGutterExtension,
-      EditorView.lineWrapping,
     ];
   }, [platform, isDark]);
 
@@ -604,39 +630,39 @@ export function ConfigEditor({
   return (
     <section
       aria-label="Route configuration editor"
-      className="flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden bg-white dark:bg-[#111113]"
+      className="flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden bg-white dark:bg-black"
     >
-      {/* Crisp Header Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-50/90 px-3 py-2 dark:border-[#27272A] dark:bg-[#141417]">
+      {/* Crisp Liquid Glass Header Strip */}
+      <div className="lg-surface flex flex-wrap items-center justify-between gap-2 border-b border-[#e4e4e7] px-3 py-2 dark:border-[#1f1f23]">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2 py-1 font-mono text-[11.5px] font-medium text-zinc-900 shadow-xs dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA]">
-            <FileCode2 className="h-3.5 w-3.5 text-indigo-500 dark:text-indigo-400" />
+          <div className="lg-pill inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 font-mono text-[11.5px] font-medium text-zinc-950 dark:text-white">
+            <FileCode2 className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
             <span>{meta.filename}</span>
           </div>
-          <span className="hidden font-mono text-[11px] text-zinc-500 sm:inline dark:text-[#71717A]">
+          <span className="hidden font-mono text-[11px] text-zinc-600 sm:inline dark:text-zinc-400">
             {lineCount} lines · {ruleCount} {ruleCount === 1 ? 'rule' : 'rules'}
           </span>
         </div>
 
         <div className="flex items-center gap-2">
           {/* Inline Severity Legend */}
-          <div className="flex items-center gap-2 rounded-md border border-zinc-200/80 bg-white/70 px-2 py-0.5 text-[11px] font-mono dark:border-[#27272A] dark:bg-[#09090B]/60">
+          <div className="lg-pill flex items-center gap-2 rounded-full border px-2.5 py-0.5 text-[11px] font-mono">
             <span
-              className={`inline-flex items-center gap-1 ${counts.errors > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-zinc-400 dark:text-[#52525B]'}`}
+              className={`inline-flex items-center gap-1 ${counts.errors > 0 ? 'text-rose-700 dark:text-rose-400' : 'text-zinc-500 dark:text-zinc-500'}`}
               title={`${counts.errors} error${counts.errors === 1 ? '' : 's'}`}
             >
               <AlertCircle className="h-3 w-3" />
               {counts.errors}
             </span>
             <span
-              className={`inline-flex items-center gap-1 ${counts.warnings > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-400 dark:text-[#52525B]'}`}
+              className={`inline-flex items-center gap-1 ${counts.warnings > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-zinc-500 dark:text-zinc-500'}`}
               title={`${counts.warnings} warning${counts.warnings === 1 ? '' : 's'}`}
             >
               <AlertTriangle className="h-3 w-3" />
               {counts.warnings}
             </span>
             <span
-              className={`inline-flex items-center gap-1 ${counts.info > 0 ? 'text-cyan-600 dark:text-cyan-400' : 'text-zinc-400 dark:text-[#52525B]'}`}
+              className={`inline-flex items-center gap-1 ${counts.info > 0 ? 'text-cyan-700 dark:text-cyan-400' : 'text-zinc-500 dark:text-zinc-500'}`}
               title={`${counts.info} info note${counts.info === 1 ? '' : 's'}`}
             >
               <Info className="h-3 w-3" />
@@ -648,7 +674,7 @@ export function ConfigEditor({
             <button
               type="button"
               onClick={onFormatOrReset}
-              className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-600 transition-colors hover:border-zinc-300 hover:text-zinc-900 dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#A1A1AA] dark:hover:border-[#3F3F46] dark:hover:text-[#FAFAFA]"
+              className="inline-flex items-center gap-1 rounded-md border border-[#e4e4e7] bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-950 dark:border-[#27272a] dark:bg-black dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-white"
               title="Format or reset configuration"
             >
               <RotateCcw className="h-3 w-3" />
@@ -659,7 +685,7 @@ export function ConfigEditor({
       </div>
 
       {/* CodeMirror Body */}
-      <div className="relative min-h-0 flex-1 overflow-hidden">
+      <div className="relative min-h-0 flex-1 overflow-hidden bg-white dark:bg-black">
         <CodeMirror
           ref={editorRef}
           value={value}
@@ -687,26 +713,27 @@ export function ConfigEditor({
         />
       </div>
 
-      {/* Footer / Privacy Strip */}
-      <div className="flex items-center justify-between gap-2 border-t border-zinc-200 bg-zinc-50/70 px-3 py-1.5 text-[11px] dark:border-[#27272A] dark:bg-[#0E0E11]">
-        <div className="flex items-center gap-3 text-zinc-500 dark:text-[#71717A]">
-          <span className="inline-flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+      {/* Liquid Glass Footer / Privacy Strip */}
+      <div className="lg-surface flex min-w-0 items-center justify-between gap-2 overflow-hidden border-t border-[#e4e4e7] px-3 py-1.5 text-[11px] dark:border-[#1f1f23]">
+        <div className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-zinc-600 dark:text-zinc-400">
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500" />
             Loop / Error
           </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
             Warning
           </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-full bg-cyan-500" />
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-500" />
             Info
           </span>
         </div>
 
-        <div className="inline-flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-400/90">
-          <ShieldCheck className="h-3.5 w-3.5" />
-          <span>100% local · never leaves browser</span>
+        <div className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-medium text-emerald-700 dark:text-emerald-400">
+          <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+          <span>100% local</span>
+          <span className="hidden xl:inline">· never leaves browser</span>
         </div>
       </div>
     </section>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import {
   Background,
   BackgroundVariant,
@@ -160,11 +160,11 @@ function RouteNode({ data }: NodeProps<RouteFlowNode>) {
           data.onJumpToLine(data.matchedLine!);
         }
       }}
-      className={`group relative w-[244px] rounded-xl border p-3 text-left transition-all ${
-        data.isDark ? 'bg-[#111113] text-[#FAFAFA]' : 'bg-white text-[#09090B]'
+      className={`lg-panel group relative w-[244px] rounded-2xl border p-3 text-left transition-all ${
+        data.isDark ? 'text-[#FAFAFA]' : 'text-[#09090B]'
       } ${NODE_BORDER_CLASS[data.tone]} ${
         isClickable
-          ? 'cursor-pointer hover:scale-[1.015] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50'
+          ? 'cursor-pointer hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50'
           : ''
       }`}
     >
@@ -224,8 +224,8 @@ function RouteNode({ data }: NodeProps<RouteFlowNode>) {
         title={data.url}
         className={`mt-2 truncate rounded-md border px-2.5 py-1.5 font-mono text-[13.5px] font-medium leading-snug ${
           data.isDark
-            ? 'border-[#27272A] bg-[#09090B] text-zinc-50'
-            : 'border-zinc-200 bg-zinc-50 text-zinc-900'
+            ? 'border-[#27272A] bg-black text-white'
+            : 'border-[#E4E4E7] bg-white text-zinc-950'
         }`}
       >
         {data.displayPath}
@@ -286,12 +286,12 @@ function RouteEdge({
   let labelY = 0;
 
   if (data?.isSelfLoop) {
-    // Crisp curved self-loop arc looping below the node and back up
-    const arcDrop = 74;
-    const spread = 88;
+    // Crisp curved self-loop arc looping cleanly below the node and back up
+    const arcDrop = 62;
+    const spread = 82;
     edgePath = `M ${sourceX} ${sourceY} C ${sourceX + spread} ${sourceY + arcDrop}, ${targetX - spread} ${sourceY + arcDrop}, ${targetX} ${targetY}`;
     labelX = (sourceX + targetX) / 2;
-    labelY = sourceY + arcDrop - 16;
+    labelY = sourceY + arcDrop - 14;
   } else if (data?.isLoopback) {
     // Curved loopback arc running neatly beneath all nodes back to loop start
     const span = Math.abs(sourceX - targetX);
@@ -348,8 +348,8 @@ function RouteEdge({
             }}
             className={`nodrag nopan inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold shadow-sm backdrop-blur-sm ${
               data.isDark
-                ? 'border-[#27272A] bg-[#111113]/95 text-zinc-200'
-                : 'border-zinc-200 bg-white/95 text-zinc-800'
+                ? 'border-[#27272A] bg-black/95 text-zinc-100'
+                : 'border-[#E4E4E7] bg-white/95 text-zinc-900'
             }`}
           >
             <span
@@ -591,25 +591,69 @@ function buildGraph(
   return { nodes, edges };
 }
 
-function AutoFitOnTraceChange({ signature }: { signature: string }) {
+function AutoFitOnTraceChange({
+  signature,
+  hasLoopEdge,
+  hasSelfLoop,
+  containerRef,
+}: {
+  signature: string;
+  hasLoopEdge: boolean;
+  hasSelfLoop: boolean;
+  containerRef: React.RefObject<HTMLDivElement | null>;
+}) {
   const { fitView } = useReactFlow();
+  const padding = hasSelfLoop ? 0.36 : hasLoopEdge ? 0.30 : 0.28;
 
   useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      fitView({ padding: 0.12, maxZoom: 1.25, duration: 240 });
+    const runFit = () => {
+      fitView({ padding, maxZoom: 1.15, duration: 220 });
+    };
+    const id = requestAnimationFrame(runFit);
+
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') {
+      return () => cancelAnimationFrame(id);
+    }
+
+    const observer = new ResizeObserver(() => {
+      requestAnimationFrame(() => {
+        fitView({ padding, maxZoom: 1.15, duration: 0 });
+      });
     });
-    return () => cancelAnimationFrame(id);
-  }, [fitView, signature]);
+    observer.observe(el);
+
+    return () => {
+      cancelAnimationFrame(id);
+      observer.disconnect();
+    };
+  }, [fitView, signature, padding, containerRef]);
 
   return null;
 }
 
 function HopGraphInner({ trace, theme, onJumpToLine }: HopGraphProps) {
   const isDark = theme === 'dark';
+  const containerRef = useRef<HTMLDivElement | null>(null);
 
   const { nodes, edges } = useMemo(
     () => buildGraph(trace, theme, onJumpToLine),
     [trace, theme, onJumpToLine],
+  );
+
+  const hasLoopEdge = useMemo(
+    () => edges.some((e) => Boolean(e.data?.isSelfLoop || e.data?.isLoopback)),
+    [edges],
+  );
+  const hasSelfLoop = useMemo(
+    () => edges.some((e) => Boolean(e.data?.isSelfLoop)),
+    [edges],
+  );
+
+  const fitPadding = hasSelfLoop ? 0.42 : hasLoopEdge ? 0.34 : 0.24;
+  const fitOptions = useMemo(
+    () => ({ padding: fitPadding, maxZoom: 1.1 }),
+    [fitPadding],
   );
 
   const fitSignature = useMemo(
@@ -620,9 +664,8 @@ function HopGraphInner({ trace, theme, onJumpToLine }: HopGraphProps) {
 
   return (
     <div
-      className={`relative h-full min-h-[260px] w-full overflow-hidden ${
-        isDark ? 'bg-[#09090B]' : 'bg-zinc-50/70'
-      }`}
+      ref={containerRef}
+      className="relative h-full min-h-[280px] w-full overflow-hidden bg-white dark:bg-black"
     >
       <ReactFlow
         nodes={nodes}
@@ -630,40 +673,45 @@ function HopGraphInner({ trace, theme, onJumpToLine }: HopGraphProps) {
         nodeTypes={NODE_TYPES}
         edgeTypes={EDGE_TYPES}
         fitView
-        fitViewOptions={{ padding: 0.12, maxZoom: 1.25 }}
-        minZoom={0.35}
-        maxZoom={1.6}
+        fitViewOptions={fitOptions}
+        minZoom={0.3}
+        maxZoom={1.5}
         nodesDraggable={false}
         nodesConnectable={false}
         elementsSelectable={false}
         proOptions={{ hideAttribution: true }}
         colorMode={isDark ? 'dark' : 'light'}
-        className={isDark ? 'bg-[#09090B]' : 'bg-zinc-50/70'}
+        style={{ backgroundColor: isDark ? '#000000' : '#ffffff' }}
+        className="bg-white dark:bg-black"
       >
-        <AutoFitOnTraceChange signature={fitSignature} />
+        <AutoFitOnTraceChange
+          signature={fitSignature}
+          hasLoopEdge={hasLoopEdge}
+          hasSelfLoop={hasSelfLoop}
+          containerRef={containerRef}
+        />
         <Background
           variant={BackgroundVariant.Dots}
           gap={20}
           size={1.25}
-          color={isDark ? '#27272A' : '#D4D4D8'}
+          color={isDark ? 'rgba(255,255,255,0.10)' : 'rgba(9,9,11,0.09)'}
         />
         <Controls
           position="bottom-left"
           showInteractive={false}
-          className={`!m-2.5 !flex !flex-row !overflow-hidden !rounded-lg !border !shadow-sm ${
+          fitViewOptions={fitOptions}
+          className={`lg-pill !m-2.5 !flex !flex-row !overflow-hidden !rounded-xl !border ${
             isDark
-              ? '!border-[#27272A] !bg-[#111113]/95 [&_button]:!border-b-0 [&_button]:!border-r [&_button]:!border-[#27272A] [&_button:last-child]:!border-r-0 [&_button]:!bg-transparent [&_button]:!text-zinc-300 [&_button:hover]:!bg-zinc-800'
-              : '!border-zinc-200 !bg-white/95 [&_button]:!border-b-0 [&_button]:!border-r [&_button]:!border-zinc-200 [&_button:last-child]:!border-r-0 [&_button]:!bg-transparent [&_button]:!text-zinc-700 [&_button:hover]:!bg-zinc-100'
+              ? '[&_button]:!border-b-0 [&_button]:!border-r [&_button]:!border-white/10 [&_button:last-child]:!border-r-0 [&_button]:!bg-transparent [&_button]:!text-zinc-200 [&_button:hover]:!bg-white/10'
+              : '[&_button]:!border-b-0 [&_button]:!border-r [&_button]:!border-zinc-900/10 [&_button:last-child]:!border-r-0 [&_button]:!bg-transparent [&_button]:!text-zinc-700 [&_button:hover]:!bg-zinc-900/5'
           }`}
         />
       </ReactFlow>
 
       {/* Top-right summary pill */}
       <div
-        className={`pointer-events-none absolute right-3 top-3 flex items-center gap-2 rounded-full border px-2.5 py-1 font-mono text-[10px] backdrop-blur-md ${
-          isDark
-            ? 'border-[#27272A] bg-[#111113]/85 text-zinc-400'
-            : 'border-zinc-200 bg-white/90 text-zinc-600'
+        className={`lg-pill pointer-events-none absolute right-3 top-3 flex items-center gap-2 rounded-full border px-2.5 py-1 font-mono text-[10px] ${
+          isDark ? 'text-zinc-300' : 'text-zinc-600'
         }`}
       >
         <span>
@@ -681,10 +729,8 @@ function HopGraphInner({ trace, theme, onJumpToLine }: HopGraphProps) {
 
       {/* Minimal Legend Overlay */}
       <div
-        className={`pointer-events-none absolute left-3 top-3 hidden flex-wrap items-center gap-3 rounded-full border px-3 py-1 text-[10px] font-medium backdrop-blur-md sm:flex ${
-          isDark
-            ? 'border-[#27272A] bg-[#111113]/85 text-zinc-400'
-            : 'border-zinc-200 bg-white/90 text-zinc-600'
+        className={`lg-pill pointer-events-none absolute left-3 top-3 hidden flex-wrap items-center gap-3 rounded-full border px-3 py-1 text-[10px] font-medium sm:flex ${
+          isDark ? 'text-zinc-300' : 'text-zinc-600'
         }`}
       >
         <span className="inline-flex items-center gap-1.5">

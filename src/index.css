@@ -5,9 +5,9 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --color-obsidian: #09090b;
-  --color-panel: #111113;
-  --color-hairline: #27272a;
+  --color-obsidian: #000000;
+  --color-panel: #000000;
+  --color-hairline: #1f1f23;
   --color-indigo-accent: #6366f1;
   --color-emerald-ok: #10b981;
   --color-amber-hop: #f59e0b;
@@ -17,50 +17,50 @@
 
 :root {
   color-scheme: light;
-  --rt-bg: #f4f4f5;
-  --rt-bg-subtle: #fafafa;
+  --rt-bg: #ffffff;
+  --rt-bg-subtle: #ffffff;
   --rt-panel: #ffffff;
-  --rt-panel-elevated: #f8f8fa;
+  --rt-panel-elevated: #fafafa;
   --rt-border: #e4e4e7;
   --rt-border-strong: #d4d4d8;
   --rt-text: #09090b;
   --rt-muted: #52525b;
-  --rt-subtle: #71717a;
+  --rt-subtle: #52525b;
 
   --rt-accent: #4f46e5;
   --rt-accent-glow: rgba(99, 102, 241, 0.1);
   --rt-accent-border: rgba(99, 102, 241, 0.42);
 
-  --rt-emerald: #059669;
+  --rt-emerald: #047857;
   --rt-emerald-bg: rgba(16, 185, 129, 0.1);
-  --rt-amber: #d97706;
+  --rt-amber: #b45309;
   --rt-amber-bg: rgba(245, 158, 11, 0.11);
-  --rt-rose: #e11d48;
+  --rt-rose: #be123c;
   --rt-rose-bg: rgba(244, 63, 94, 0.1);
-  --rt-cyan: #0891b2;
+  --rt-cyan: #0e7490;
   --rt-cyan-bg: rgba(6, 182, 212, 0.1);
 
-  --rt-scrollbar-thumb: rgba(113, 113, 122, 0.35);
-  --rt-scrollbar-thumb-hover: rgba(82, 82, 91, 0.55);
-  --rt-focus-ring: rgba(99, 102, 241, 0.38);
-  --rt-shadow-popover: 0 18px 45px -15px rgba(9, 9, 11, 0.18), 0 0 0 1px rgba(9, 9, 11, 0.06);
+  --rt-scrollbar-thumb: rgba(82, 82, 91, 0.28);
+  --rt-scrollbar-thumb-hover: rgba(82, 82, 91, 0.48);
+  --rt-focus-ring: rgba(99, 102, 241, 0.4);
+  --rt-shadow-popover: 0 18px 45px -15px rgba(9, 9, 11, 0.16), 0 0 0 1px #e4e4e7;
 }
 
 .dark {
   color-scheme: dark;
-  --rt-bg: #09090b;
-  --rt-bg-subtle: #0c0c0f;
-  --rt-panel: #111113;
-  --rt-panel-elevated: #17171a;
-  --rt-border: #27272a;
-  --rt-border-strong: #3f3f46;
-  --rt-text: #fafafa;
+  --rt-bg: #000000;
+  --rt-bg-subtle: #000000;
+  --rt-panel: #000000;
+  --rt-panel-elevated: #0a0a0c;
+  --rt-border: #1f1f23;
+  --rt-border-strong: #27272a;
+  --rt-text: #ffffff;
   --rt-muted: #a1a1aa;
-  --rt-subtle: #71717a;
+  --rt-subtle: #a1a1aa;
 
   --rt-accent: #818cf8;
-  --rt-accent-glow: rgba(99, 102, 241, 0.12);
-  --rt-accent-border: rgba(99, 102, 241, 0.45);
+  --rt-accent-glow: rgba(99, 102, 241, 0.14);
+  --rt-accent-border: rgba(99, 102, 241, 0.48);
 
   --rt-emerald: #10b981;
   --rt-emerald-bg: rgba(16, 185, 129, 0.12);
@@ -73,19 +73,22 @@
 
   --rt-scrollbar-thumb: rgba(161, 161, 170, 0.22);
   --rt-scrollbar-thumb-hover: rgba(161, 161, 170, 0.4);
-  --rt-focus-ring: rgba(99, 102, 241, 0.45);
-  --rt-shadow-popover: 0 22px 60px -18px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --rt-focus-ring: rgba(99, 102, 241, 0.48);
+  --rt-shadow-popover: 0 22px 60px -18px rgba(0, 0, 0, 0.92), 0 0 0 1px #27272a;
 }
 
 @layer base {
   html,
   body,
   #root {
-    width: 100vw;
+    width: 100%;
+    max-width: 100vw;
     height: 100vh;
+    height: 100dvh;
     margin: 0;
     padding: 0;
     overflow: hidden;
+    background-color: var(--rt-bg);
   }
 
   html {
@@ -148,14 +151,171 @@
 }
 
 .rt-popover {
-  background-color: var(--rt-panel);
-  border: 1px solid var(--rt-border);
-  box-shadow: var(--rt-shadow-popover);
+  background-color: rgba(255, 255, 255, 0.94);
+  border: 1px solid #e4e4e7;
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 20px 50px -16px rgba(9, 9, 11, 0.16),
+    0 0 0 1px rgba(9, 9, 11, 0.04);
+}
+
+.dark .rt-popover {
+  background-color: rgba(0, 0, 0, 0.94);
+  border: 1px solid #27272a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.02),
+    0 28px 70px -18px rgba(0, 0, 0, 0.96);
 }
 
 .rt-focus-glow:focus-within {
   border-color: var(--rt-accent-border);
-  box-shadow: 0 0 0 3px var(--rt-accent-glow);
+  box-shadow:
+    0 0 0 3px var(--rt-accent-glow),
+    0 0 18px -6px rgba(99, 102, 241, 0.36);
+}
+
+/* ============================================================================
+   Strict Pure #000000 Dark / Pure #ffffff Light + Liquid Glass Chrome
+   (specular highlights only on toolbars, pills, and floating chrome)
+   ============================================================================ */
+
+/* CSS fallback behind Three.js WebGL canvas */
+.rt-liquid-backdrop {
+  background:
+    radial-gradient(ellipse 64% 52% at 18% 18%, rgba(99, 102, 241, 0.05), transparent 65%),
+    radial-gradient(ellipse 56% 48% at 82% 80%, rgba(6, 182, 212, 0.04), transparent 65%),
+    #ffffff;
+}
+
+.dark .rt-liquid-backdrop {
+  background:
+    radial-gradient(ellipse 60% 50% at 18% 18%, rgba(79, 70, 229, 0.08), transparent 65%),
+    radial-gradient(ellipse 54% 46% at 82% 80%, rgba(8, 145, 178, 0.06), transparent 65%),
+    #000000;
+}
+
+/* Frosted structural chrome: navbar, sticky URL bar, tab strips, editor header/footer */
+.lg-surface {
+  background-color: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 1px 0 rgba(9, 9, 11, 0.04);
+}
+
+.dark .lg-surface {
+  background-color: rgba(0, 0, 0, 0.88);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.02);
+}
+
+/* Crisp elevated cards: strictly #ffffff light / #000000 dark */
+.lg-panel {
+  background-color: #ffffff;
+  border-color: #e4e4e7;
+  box-shadow:
+    0 1px 2px rgba(9, 9, 11, 0.03),
+    0 8px 22px -18px rgba(9, 9, 11, 0.12);
+}
+
+.dark .lg-panel {
+  background-color: #000000;
+  border-color: #1f1f23;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 14px 32px -20px rgba(0, 0, 0, 0.95);
+}
+
+/* Segmented track / capsule pill with subtle Liquid Glass specular rim */
+.lg-pill {
+  background-color: rgba(255, 255, 255, 0.82);
+  border-color: #e4e4e7;
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(9, 9, 11, 0.025);
+}
+
+.dark .lg-pill {
+  background-color: rgba(255, 255, 255, 0.035);
+  border-color: #27272a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.45);
+}
+
+/* Spring-animated active Liquid Glass lens indicator */
+.lg-active-lens {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(238, 242, 255, 0.9) 100%
+  );
+  border: 1px solid rgba(99, 102, 241, 0.36);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 2px 8px -2px rgba(79, 70, 229, 0.18);
+}
+
+.dark .lg-active-lens {
+  background: linear-gradient(
+    180deg,
+    rgba(129, 140, 248, 0.24) 0%,
+    rgba(99, 102, 241, 0.12) 100%
+  );
+  border: 1px solid rgba(165, 180, 252, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 4px 14px -4px rgba(99, 102, 241, 0.32);
+}
+
+/* High-contrast reading well for code, URLs, and diffs */
+.lg-code-well {
+  background-color: #ffffff;
+  border-color: #e4e4e7;
+  box-shadow: inset 0 1px 2px rgba(9, 9, 11, 0.03);
+}
+
+.dark .lg-code-well {
+  background-color: #000000;
+  border-color: #27272a;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* Deep modal glass overlay */
+.lg-modal {
+  background-color: rgba(255, 255, 255, 0.95);
+  border: 1px solid #e4e4e7;
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 28px 80px -20px rgba(9, 9, 11, 0.22);
+}
+
+.dark .lg-modal {
+  background-color: rgba(0, 0, 0, 0.94);
+  border: 1px solid #27272a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.03),
+    0 36px 96px -22px rgba(0, 0, 0, 0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 @keyframes rt-line-pulse {
@@ -171,30 +331,34 @@
   animation: rt-line-pulse 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* React Flow light/dark theme overrides */
+/* React Flow light/dark theme overrides (strict pure #ffffff / #000000) */
 .react-flow {
-  background-color: var(--rt-bg-subtle);
-  --xy-background-color: var(--rt-bg-subtle);
+  background-color: #ffffff;
+  --xy-background-color: #ffffff;
   --xy-node-color: var(--rt-text);
-  --xy-node-background-color: var(--rt-panel);
+  --xy-node-background-color: transparent;
   --xy-node-border: 1px solid var(--rt-border);
-  --xy-controls-button-background-color: var(--rt-panel);
-  --xy-controls-button-background-color-hover: var(--rt-panel-elevated);
+  --xy-controls-button-background-color: transparent;
+  --xy-controls-button-background-color-hover: rgba(99, 102, 241, 0.1);
   --xy-controls-button-color: var(--rt-muted);
   --xy-controls-button-color-hover: var(--rt-text);
   --xy-controls-button-border-color: var(--rt-border);
-  --xy-controls-box-shadow: 0 6px 20px -8px rgba(0, 0, 0, 0.25);
-  --xy-minimap-background-color: var(--rt-panel);
-  --xy-minimap-mask-background-color: rgba(244, 244, 245, 0.72);
+  --xy-controls-box-shadow: 0 8px 24px -14px rgba(0, 0, 0, 0.18);
+  --xy-minimap-background-color: #ffffff;
+  --xy-minimap-mask-background-color: rgba(255, 255, 255, 0.78);
   --xy-minimap-node-background-color: #d4d4d8;
-  --xy-edge-label-background-color: var(--rt-panel);
+  --xy-edge-label-background-color: #ffffff;
   --xy-edge-label-color: var(--rt-text);
 }
 
 .dark .react-flow {
-  --xy-controls-box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.65);
-  --xy-minimap-mask-background-color: rgba(9, 9, 11, 0.76);
+  background-color: #000000;
+  --xy-background-color: #000000;
+  --xy-controls-box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.9);
+  --xy-minimap-background-color: #000000;
+  --xy-minimap-mask-background-color: rgba(0, 0, 0, 0.82);
   --xy-minimap-node-background-color: #27272a;
+  --xy-edge-label-background-color: #000000;
 }
 
 .react-flow__controls {

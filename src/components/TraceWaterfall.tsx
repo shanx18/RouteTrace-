@@ -101,7 +101,7 @@ const TONE_BADGE: Record<HopTone, string> = {
 const TONE_CARD_ACCENT: Record<HopTone, string> = {
   emerald: 'border-l-emerald-500/80 dark:border-l-emerald-400/80',
   amber: 'border-l-amber-500/80 dark:border-l-amber-400/80',
-  rose: 'border-l-rose-500 dark:border-l-rose-500 bg-rose-50/40 dark:bg-rose-500/[0.04]',
+  rose: 'border-l-rose-500 dark:border-l-rose-500 border-rose-500/35 dark:border-rose-500/35',
   cyan: 'border-l-cyan-500/80 dark:border-l-cyan-400/80',
   indigo: 'border-l-indigo-500/80 dark:border-l-indigo-400/80',
   zinc: 'border-l-zinc-400 dark:border-l-zinc-600',
@@ -162,7 +162,7 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
 
       {/* Waterfall Steps Timeline */}
       {trace.hops.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 bg-zinc-50/50 px-6 py-10 text-center dark:border-[#27272A] dark:bg-[#111113]/60">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#e4e4e7] bg-white px-6 py-10 text-center dark:border-[#27272A] dark:bg-black">
           <GitCommitHorizontal className="mb-2 h-6 w-6 text-zinc-400 dark:text-zinc-500" />
           <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
             No routing hops evaluated
@@ -219,7 +219,7 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
 
                 {/* Hop Card */}
                 <div
-                  className={`group mb-3 flex-1 overflow-hidden rounded-xl border border-zinc-200 border-l-[3px] bg-white p-3.5 transition-colors hover:border-zinc-300 dark:border-[#27272A] dark:bg-[#111113] dark:hover:border-zinc-700 ${TONE_CARD_ACCENT[tone]} ${
+                  className={`lg-panel group mb-3 flex-1 overflow-hidden rounded-2xl border border-l-[3px] p-3.5 transition-all hover:brightness-[1.03] ${TONE_CARD_ACCENT[tone]} ${
                     isLast ? 'mb-0' : ''
                   }`}
                 >
@@ -288,7 +288,7 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
                   </div>
 
                   {/* URL Transition Row */}
-                  <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-zinc-100 bg-zinc-50/90 px-2.5 py-2 font-mono text-xs dark:border-[#27272A]/80 dark:bg-[#09090B]/80">
+                  <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-[#e4e4e7] bg-white px-2.5 py-2 font-mono text-xs dark:border-[#27272A] dark:bg-black">
                     <span
                       className="break-all text-zinc-700 dark:text-zinc-200"
                       title={hop.inputUrl}
@@ -341,17 +341,25 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
                   </div>
 
                   {/* Source Rule Snippet Preview */}
-                  {hop.matchedRule && hop.matchedRule.raw && (
-                    <div className="mt-2 flex items-start gap-2 text-[11px]">
-                      <CornerDownRight className="mt-0.5 h-3 w-3 shrink-0 text-zinc-400 dark:text-zinc-600" />
-                      <code
-                        className="block flex-1 overflow-x-auto whitespace-pre rounded-md border border-zinc-200/70 bg-zinc-100/70 px-2 py-1 font-mono text-[11px] leading-relaxed text-zinc-600 dark:border-[#27272A]/70 dark:bg-zinc-900/70 dark:text-zinc-400"
-                        title={hop.matchedRule.raw}
-                      >
-                        {hop.matchedRule.raw.trim()}
-                      </code>
-                    </div>
-                  )}
+                  {hop.matchedRule && (() => {
+                    const rawTrimmed = hop.matchedRule.raw?.trim() ?? '';
+                    const isMultilineOrBrace =
+                      !rawTrimmed || rawTrimmed.includes('\n') || rawTrimmed === '{' || rawTrimmed.startsWith('{');
+                    const displaySnippet = isMultilineOrBrace
+                      ? `${hop.matchedRule.source}  →  ${hop.matchedRule.destination}  (${hop.matchedRule.statusCode})`
+                      : rawTrimmed;
+                    return (
+                      <div className="mt-2 flex items-start gap-2 text-[11px]">
+                        <CornerDownRight className="mt-0.5 h-3 w-3 shrink-0 text-zinc-400 dark:text-zinc-500" />
+                        <code
+                          className="block flex-1 overflow-x-auto whitespace-pre rounded-md border border-[#e4e4e7] bg-white px-2 py-1 font-mono text-[11px] leading-relaxed text-zinc-800 dark:border-[#27272A] dark:bg-black dark:text-zinc-200"
+                          title={displaySnippet}
+                        >
+                          {displaySnippet}
+                        </code>
+                      </div>
+                    );
+                  })()}
 
                   {/* Captured URL Parameters */}
                   {paramEntries.length > 0 && (
@@ -418,24 +426,24 @@ function OutcomeBanner({
 }: OutcomeBannerProps) {
   if (trace.outcome === 'loop') {
     return (
-      <div className="rounded-xl border border-rose-500/35 bg-rose-500/[0.08] p-3.5 dark:border-rose-500/40 dark:bg-rose-500/[0.09]">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-2.5">
-            <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-500/15 text-rose-600 dark:text-rose-400">
+      <div className="rounded-xl border border-rose-500/50 bg-white p-3.5 dark:border-rose-500/55 dark:bg-black">
+        <div className="flex flex-nowrap items-start justify-between gap-2.5">
+          <div className="flex min-w-0 flex-1 items-start gap-2.5">
+            <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-rose-500/35 bg-rose-500/12 text-rose-700 dark:text-rose-400">
               <AlertOctagon className="h-4 w-4" />
             </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-sm font-semibold tracking-tight text-rose-800 dark:text-rose-200">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <h3 className="text-sm font-semibold tracking-tight text-rose-900 dark:text-rose-200">
                   Infinite Redirect Loop
                 </h3>
-                <span className="rounded-md border border-rose-500/30 bg-rose-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-700 dark:text-rose-300">
+                <span className="rounded-md border border-rose-500/35 bg-rose-500/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-800 dark:text-rose-300">
                   ERR_TOO_MANY_REDIRECTS
                 </span>
               </div>
-              <p className="mt-1 text-xs leading-relaxed text-rose-700/90 dark:text-rose-200/85">
+              <p className="mt-1 text-xs leading-relaxed text-zinc-800 dark:text-zinc-300">
                 Request cycles back to{' '}
-                <code className="rounded bg-rose-500/15 px-1 py-0.5 font-mono text-[11px] font-medium">
+                <code className="rounded bg-rose-500/12 px-1 py-0.5 font-mono text-[11px] font-medium text-rose-900 dark:text-rose-200">
                   {trace.loopStartStep === 0
                     ? 'initial URL'
                     : `hop ${trace.loopStartStep}`}
@@ -447,7 +455,7 @@ function OutcomeBanner({
 
               {trace.loopLines.length > 0 && (
                 <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-medium text-rose-700/80 dark:text-rose-300/80">
+                  <span className="text-[11px] font-medium text-rose-800 dark:text-rose-300">
                     Loop lines:
                   </span>
                   {trace.loopLines.map((line) => (
@@ -455,7 +463,7 @@ function OutcomeBanner({
                       key={line}
                       type="button"
                       onClick={() => onJumpToLine(line)}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-rose-500/35 bg-white/80 px-2 py-0.5 font-mono text-[11px] font-semibold text-rose-700 transition-colors hover:bg-rose-500 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/50 dark:bg-[#111113] dark:text-rose-300 dark:hover:bg-rose-500 dark:hover:text-white"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-rose-500/40 bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-rose-800 transition-colors hover:bg-rose-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/50 dark:bg-black dark:text-rose-300 dark:hover:bg-rose-500 dark:hover:text-white"
                     >
                       Line {line}
                       <ArrowUpRight className="h-3 w-3" />
@@ -466,7 +474,7 @@ function OutcomeBanner({
             </div>
           </div>
 
-          <span className="shrink-0 font-mono text-[11px] text-rose-700/80 dark:text-rose-300/80">
+          <span className="shrink-0 self-start whitespace-nowrap rounded-md border border-rose-500/30 bg-rose-500/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-rose-900 dark:text-rose-200">
             {trace.durationMs.toFixed(2)}ms
           </span>
         </div>
@@ -476,28 +484,28 @@ function OutcomeBanner({
 
   if (trace.outcome === 'max-hops') {
     return (
-      <div className="rounded-xl border border-rose-500/35 bg-rose-500/[0.08] p-3.5 dark:border-rose-500/40 dark:bg-rose-500/[0.09]">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="flex items-start gap-2.5">
-            <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-500/15 text-rose-600 dark:text-rose-400">
+      <div className="rounded-xl border border-rose-500/50 bg-white p-3.5 dark:border-rose-500/55 dark:bg-black">
+        <div className="flex flex-nowrap items-start justify-between gap-2.5">
+          <div className="flex min-w-0 flex-1 items-start gap-2.5">
+            <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-rose-500/35 bg-rose-500/12 text-rose-700 dark:text-rose-400">
               <AlertOctagon className="h-4 w-4" />
             </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-sm font-semibold tracking-tight text-rose-800 dark:text-rose-200">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <h3 className="text-sm font-semibold tracking-tight text-rose-900 dark:text-rose-200">
                   Max Redirect Hops Exceeded
                 </h3>
-                <span className="rounded-md border border-rose-500/30 bg-rose-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-700 dark:text-rose-300">
+                <span className="rounded-md border border-rose-500/35 bg-rose-500/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-800 dark:text-rose-300">
                   ERR_TOO_MANY_REDIRECTS
                 </span>
               </div>
-              <p className="mt-1 text-xs text-rose-700/90 dark:text-rose-200/85">
+              <p className="mt-1 text-xs text-zinc-800 dark:text-zinc-300">
                 Trace stopped after {trace.totalRedirects} hops without reaching a terminal
                 response.
               </p>
             </div>
           </div>
-          <span className="shrink-0 font-mono text-[11px] text-rose-700/80 dark:text-rose-300/80">
+          <span className="shrink-0 self-start whitespace-nowrap rounded-md border border-rose-500/30 bg-rose-500/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-rose-900 dark:text-rose-200">
             {trace.durationMs.toFixed(2)}ms
           </span>
         </div>
@@ -507,37 +515,37 @@ function OutcomeBanner({
 
   if (trace.outcome === 'external-redirect') {
     return (
-      <div className="rounded-xl border border-amber-500/30 bg-amber-500/[0.07] p-3.5 dark:border-amber-500/30 dark:bg-amber-500/[0.06]">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="flex items-start gap-2.5">
-            <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-cyan-500/30 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300">
+      <div className="rounded-xl border border-amber-500/45 bg-white p-3.5 dark:border-amber-500/45 dark:bg-black">
+        <div className="flex flex-nowrap items-start justify-between gap-2.5">
+          <div className="flex min-w-0 flex-1 items-start gap-2.5">
+            <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-cyan-500/30 bg-cyan-500/12 text-cyan-800 dark:text-cyan-300">
               <ExternalLink className="h-4 w-4" />
             </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <h3 className="text-sm font-semibold tracking-tight text-amber-900 dark:text-amber-200">
                   External Redirect
                 </h3>
-                <span className="rounded-md border border-amber-500/30 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+                <span className="rounded-md border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-900 dark:text-amber-300">
                   HTTP {trace.finalStatus}
                 </span>
                 {externalHost && (
-                  <span className="inline-flex items-center gap-1 rounded-md border border-cyan-500/30 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-cyan-700 dark:text-cyan-300">
+                  <span className="inline-flex items-center gap-1 rounded-md border border-cyan-500/30 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-cyan-800 dark:text-cyan-300">
                     {externalHost}
                   </span>
                 )}
               </div>
-              <p className="mt-1 text-xs text-amber-800/90 dark:text-amber-200/80">
+              <p className="mt-1 text-xs text-zinc-800 dark:text-zinc-300">
                 Leaves the current origin after {trace.totalRedirects}{' '}
                 {trace.totalRedirects === 1 ? 'hop' : 'hops'}. Tracing stops at the external
                 boundary:{' '}
-                <code className="break-all rounded bg-cyan-500/10 px-1 py-0.5 font-mono text-[11px] text-cyan-800 dark:text-cyan-200">
+                <code className="break-all rounded bg-cyan-500/10 px-1 py-0.5 font-mono text-[11px] text-cyan-900 dark:text-cyan-200">
                   {trace.finalUrl}
                 </code>
               </p>
             </div>
           </div>
-          <span className="shrink-0 font-mono text-[11px] text-amber-700/80 dark:text-amber-300/80">
+          <span className="shrink-0 self-start whitespace-nowrap rounded-md border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-amber-900 dark:text-amber-200">
             {trace.durationMs.toFixed(2)}ms
           </span>
         </div>
@@ -549,20 +557,20 @@ function OutcomeBanner({
     const isErrorStatus = trace.finalStatus >= 400;
     const isRedirectFinal = trace.finalStatus >= 300 && trace.finalStatus < 400;
     const bannerClass = isErrorStatus
-      ? 'border-rose-500/30 bg-rose-500/[0.06]'
+      ? 'border-rose-500/50 bg-white dark:border-rose-500/55 dark:bg-black'
       : isRedirectFinal
-        ? 'border-amber-500/30 bg-amber-500/[0.06]'
-        : 'border-emerald-500/30 bg-emerald-500/[0.07] dark:border-emerald-500/30 dark:bg-emerald-500/[0.06]';
+        ? 'border-amber-500/45 bg-white dark:border-amber-500/45 dark:bg-black'
+        : 'border-emerald-500/45 bg-white dark:border-emerald-500/45 dark:bg-black';
     const iconClass = isErrorStatus
-      ? 'border-rose-500/30 bg-rose-500/15 text-rose-600 dark:text-rose-400'
+      ? 'border-rose-500/35 bg-rose-500/12 text-rose-700 dark:text-rose-400'
       : isRedirectFinal
-        ? 'border-amber-500/30 bg-amber-500/15 text-amber-600 dark:text-amber-400'
-        : 'border-emerald-500/30 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
+        ? 'border-amber-500/35 bg-amber-500/12 text-amber-700 dark:text-amber-300'
+        : 'border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-400';
 
     return (
       <div className={`rounded-xl border p-3.5 ${bannerClass}`}>
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="flex items-start gap-2.5">
+        <div className="flex flex-nowrap items-start justify-between gap-2.5">
+          <div className="flex min-w-0 flex-1 items-start gap-2.5">
             <div
               className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${iconClass}`}
             >
@@ -574,14 +582,14 @@ function OutcomeBanner({
                 <CheckCircle2 className="h-4 w-4" />
               )}
             </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <h3
                   className={`text-sm font-semibold tracking-tight ${
                     isErrorStatus
-                      ? 'text-rose-800 dark:text-rose-200'
+                      ? 'text-rose-900 dark:text-rose-200'
                       : isRedirectFinal
-                        ? 'text-amber-800 dark:text-amber-200'
+                        ? 'text-amber-900 dark:text-amber-200'
                         : 'text-emerald-900 dark:text-emerald-200'
                   }`}
                 >
@@ -603,21 +611,21 @@ function OutcomeBanner({
                   {finalRewrite ? '200 REWRITE' : `HTTP ${trace.finalStatus}`}
                 </span>
                 {trace.totalRedirects > 0 && (
-                  <span className="rounded-md border border-amber-500/25 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-amber-700 dark:text-amber-300">
+                  <span className="rounded-md border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-amber-900 dark:text-amber-300">
                     {trace.totalRedirects}{' '}
                     {trace.totalRedirects === 1 ? 'redirect' : 'redirects'}
                   </span>
                 )}
               </div>
-              <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-300/90">
+              <p className="mt-1 text-xs text-zinc-800 dark:text-zinc-300">
                 Lands on{' '}
-                <code className="break-all rounded bg-zinc-900/5 px-1 py-0.5 font-mono text-[11px] font-medium text-zinc-800 dark:bg-white/10 dark:text-zinc-100">
+                <code className="break-all rounded border border-[#e4e4e7] bg-white px-1 py-0.5 font-mono text-[11px] font-medium text-zinc-950 dark:border-[#27272a] dark:bg-black dark:text-white">
                   {trace.finalUrl}
                 </code>
               </p>
             </div>
           </div>
-          <span className="shrink-0 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+          <span className="shrink-0 self-start whitespace-nowrap rounded-md border border-[#e4e4e7] bg-white px-1.5 py-0.5 font-mono text-[11px] font-medium text-zinc-700 dark:border-[#27272a] dark:bg-black dark:text-zinc-300">
             {trace.durationMs.toFixed(2)}ms
           </span>
         </div>
@@ -627,31 +635,31 @@ function OutcomeBanner({
 
   // Passthrough
   return (
-    <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.05] p-3.5 dark:border-[#27272A] dark:bg-[#111113]">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex items-start gap-2.5">
-          <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+    <div className="rounded-xl border border-emerald-500/40 bg-white p-3.5 dark:border-[#1f1f23] dark:bg-black">
+      <div className="flex flex-nowrap items-start justify-between gap-2.5">
+        <div className="flex min-w-0 flex-1 items-start gap-2.5">
+          <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-400">
             <CheckCircle2 className="h-4 w-4" />
           </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <h3 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-white">
                 Direct Origin Passthrough
               </h3>
-              <span className="rounded-md border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+              <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-800 dark:text-emerald-300">
                 200 OK
               </span>
             </div>
-            <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+            <p className="mt-1 text-xs text-zinc-800 dark:text-zinc-300">
               No redirect or rewrite rules matched{' '}
-              <code className="break-all rounded bg-zinc-900/5 px-1 py-0.5 font-mono text-[11px] text-zinc-800 dark:bg-white/10 dark:text-zinc-200">
+              <code className="break-all rounded border border-[#e4e4e7] bg-white px-1 py-0.5 font-mono text-[11px] text-zinc-950 dark:border-[#27272a] dark:bg-black dark:text-white">
                 {trace.initialUrl}
               </code>
               . Served directly from static assets or origin.
             </p>
           </div>
         </div>
-        <span className="shrink-0 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+        <span className="shrink-0 self-start whitespace-nowrap rounded-md border border-[#e4e4e7] bg-white px-1.5 py-0.5 font-mono text-[11px] font-medium text-zinc-700 dark:border-[#27272a] dark:bg-black dark:text-zinc-300">
           {trace.durationMs.toFixed(2)}ms
         </span>
       </div>

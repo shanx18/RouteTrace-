@@ -140,9 +140,9 @@ export function UrlTesterBar({ url, onUrlChange, trace, onResetUrl, quickUrls }:
   return (
     <div className="flex w-full flex-col gap-2">
       <div className="flex w-full shrink-0 flex-wrap items-center gap-2">
-        {/* Monospace URL input with indigo focus glow */}
-        <div className="rt-focus-glow flex min-w-[240px] flex-1 items-center gap-2 rounded-lg border border-[var(--rt-border)] bg-[var(--rt-bg)] px-2.5 py-1.5 transition-[border-color,box-shadow] duration-150">
-          <span className="shrink-0 rounded bg-indigo-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-[0.04em] text-indigo-600 dark:text-indigo-300">
+        {/* Monospace URL input well (high-contrast for razor-sharp readability) */}
+        <div className="lg-code-well rt-focus-glow flex min-w-0 flex-1 basis-[210px] items-center gap-2 rounded-xl border px-2.5 py-1.5 transition-[border-color,box-shadow] duration-150">
+          <span className="shrink-0 rounded bg-indigo-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-[0.04em] text-indigo-700 dark:text-indigo-300">
             GET
           </span>
           <input
@@ -153,7 +153,7 @@ export function UrlTesterBar({ url, onUrlChange, trace, onResetUrl, quickUrls }:
             autoComplete="off"
             aria-label="Test request URL"
             placeholder="https://myapp.com/path/to/test?query=1"
-            className="w-full min-w-0 bg-transparent font-mono text-[12.5px] text-[var(--rt-text)] placeholder:text-[var(--rt-subtle)] focus:outline-none"
+            className="w-full min-w-0 bg-transparent font-mono text-[12.5px] text-[var(--rt-text)] placeholder:text-zinc-500 focus:outline-none dark:placeholder:text-zinc-500"
           />
           {onResetUrl && (
             <button
@@ -161,7 +161,7 @@ export function UrlTesterBar({ url, onUrlChange, trace, onResetUrl, quickUrls }:
               onClick={onResetUrl}
               title="Reset to sample test URL"
               aria-label="Reset to sample test URL"
-              className="inline-flex h-5.5 w-5.5 shrink-0 cursor-pointer items-center justify-center rounded text-[var(--rt-subtle)] transition-colors hover:bg-[var(--rt-panel-elevated)] hover:text-[var(--rt-text)]"
+              className="inline-flex h-5.5 w-5.5 shrink-0 cursor-pointer items-center justify-center rounded text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white"
             >
               <RotateCcw className="h-3 w-3" />
             </button>
@@ -185,15 +185,15 @@ export function UrlTesterBar({ url, onUrlChange, trace, onResetUrl, quickUrls }:
           </span>
 
           <span
-            className="hidden h-7 items-center gap-1 rounded-md border border-[var(--rt-border)] bg-[var(--rt-bg)] px-2 font-mono text-[11px] text-[var(--rt-muted)] sm:inline-flex"
+            className="hidden h-7 items-center gap-1 rounded-md border border-[#e4e4e7] bg-white px-2 font-mono text-[11px] font-medium text-zinc-700 sm:inline-flex dark:border-[#27272a] dark:bg-black dark:text-zinc-300"
             title={`${hopCount} rule match${hopCount === 1 ? '' : 'es'}, ${trace.totalRedirects} redirect${trace.totalRedirects === 1 ? '' : 's'}`}
           >
-            <GitBranch className="h-3 w-3 text-cyan-600 dark:text-cyan-400" />
+            <GitBranch className="h-3 w-3 text-cyan-700 dark:text-cyan-400" />
             {hopCount} {hopCount === 1 ? 'hop' : 'hops'}
           </span>
 
           <span
-            className="hidden h-7 items-center gap-1 rounded-md border border-[var(--rt-border)] bg-[var(--rt-bg)] px-2 font-mono text-[11px] text-[var(--rt-subtle)] md:inline-flex"
+            className="hidden h-7 items-center gap-1 rounded-md border border-[#e4e4e7] bg-white px-2 font-mono text-[11px] font-medium text-zinc-700 md:inline-flex dark:border-[#27272a] dark:bg-black dark:text-zinc-300"
             title="Client-side trace evaluation time"
           >
             <Clock className="h-3 w-3" />
@@ -205,7 +205,7 @@ export function UrlTesterBar({ url, onUrlChange, trace, onResetUrl, quickUrls }:
       {/* Quick-test URL chips */}
       {quickUrls && quickUrls.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-0.5 text-[10px] font-medium uppercase tracking-[0.06em] text-[var(--rt-subtle)]">
+          <span className="mr-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-600 dark:text-zinc-400">
             Try:
           </span>
           {quickUrls.map((chip) => {

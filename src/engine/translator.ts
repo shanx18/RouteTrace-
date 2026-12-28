@@ -7,12 +7,232 @@ const DISPLAY_NAMES: Record<Platform, string> = {
   nginx: 'Nginx',
 };
 
+interface NetlifyRegexTranslation {
+  pattern: string;
+  destination: string;
+  lossy: boolean;
+  unsupported?: boolean;
+  note?: string;
+}
+
+const SIMPLE_GROUP_RE = /^(?:\[(?:\\.|[^\]\\])+\][+*]?|\\d\+|\\w\+|\.\+)$/;
+
+function translateRegexToNetlify(
+  source: string,
+  destination: string,
+  line: number,
+): NetlifyRegexTranslation {
+  // Strip outer ^ / $ anchors and unescape literal slashes / dots
+  let body = source.trim().replace(/^\^/, '').replace(/\$$/, '');
+  if (!body) {
+    return { pattern: '/', destination, lossy: false };
+  }
+
+  // Reject lookarounds, non-capturing, and named groups immediately
+  if (/(?<!\\)\(\?/.test(body)) {
+    return {
+      pattern: source,
+      destination,
+      lossy: true,
+      unsupported: true,
+      note: `Unsupported regex syntax on line ${line} (lookaround / non-capturing / named group) — commented out for Netlify _redirects.`,
+    };
+  }
+
+  // Split into alternating literal & top-level capture group segments
+  type Segment = { type: 'literal' | 'group'; value: string };
+  const segments: Segment[] = [];
+  let buf = '';
+  let depth = 0;
+  let inCharClass = false;
+
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i];
+    const next = body[i + 1];
+
+    if (ch === '\\' && next !== undefined) {
+      buf += ch + next;
+      i++;
+      continue;
+    }
+
+    if (ch === '[' && !inCharClass) {
+      inCharClass = true;
+      buf += ch;
+      continue;
+    }
+    if (ch === ']' && inCharClass) {
+      inCharClass = false;
+      buf += ch;
+      continue;
+    }
+
+    if (!inCharClass) {
+      if (ch === '|') {
+        return {
+          pattern: source,
+          destination,
+          lossy: true,
+          unsupported: true,
+          note: `Unsupported regex alternation (|) on line ${line} — commented out for Netlify _redirects.`,
+        };
+      }
+      if (ch === '(') {
+        if (depth >= 1) {
+          return {
+            pattern: source,
+            destination,
+            lossy: true,
+            unsupported: true,
+            note: `Unsupported nested regex capture group on line ${line} — commented out for Netlify _redirects.`,
+          };
+        }
+        if (buf) segments.push({ type: 'literal', value: buf });
+        buf = '';
+        depth = 1;
+        continue;
+      }
+      if (ch === ')') {
+        if (depth === 0) {
+          return {
+            pattern: source,
+            destination,
+            lossy: true,
+            unsupported: true,
+            note: `Unbalanced parenthesis in regex on line ${line} — commented out for Netlify _redirects.`,
+          };
+        }
+        segments.push({ type: 'group', value: buf });
+        buf = '';
+        depth = 0;
+        continue;
+      }
+    }
+
+    buf += ch;
+  }
+
+  if (depth !== 0 || inCharClass) {
+    return {
+      pattern: source,
+      destination,
+      lossy: true,
+      unsupported: true,
+      note: `Unbalanced regex construct on line ${line} — commented out for Netlify _redirects.`,
+    };
+  }
+  if (buf) segments.push({ type: 'literal', value: buf });
+
+  // Validate literal segments & build output pattern + capture-group map
+  const groupMap = new Map<number, string>();
+  const relaxedConstraints: string[] = [];
+  let usedSplat = false;
+  let lossy = false;
+  let groupIdx = 0;
+  let outPattern = '';
+
+  for (let sIdx = 0; sIdx < segments.length; sIdx++) {
+    const seg = segments[sIdx];
+    const isLast = sIdx === segments.length - 1;
+
+    if (seg.type === 'literal') {
+      let lit = seg.value.replace(/\\\//g, '/').replace(/\\\./g, '.');
+      if (isLast && lit.endsWith('/?')) {
+        lit = lit.slice(0, -2);
+        lossy = true;
+      }
+      // Reject remaining unescaped regex metacharacters in literal segments
+      if (/(?<!\\)[[\]{}+*?\\]/.test(lit)) {
+        return {
+          pattern: source,
+          destination,
+          lossy: true,
+          unsupported: true,
+          note: `Unsupported regex syntax on line ${line} ("${seg.value}") — commented out for Netlify _redirects.`,
+        };
+      }
+      outPattern += lit;
+      continue;
+    }
+
+    groupIdx++;
+    const g = seg.value;
+
+    if (g === '.*') {
+      if (!isLast || usedSplat) {
+        return {
+          pattern: source,
+          destination,
+          lossy: true,
+          unsupported: true,
+          note: `Unsupported non-trailing wildcard (.*) on line ${line} — commented out for Netlify _redirects.`,
+        };
+      }
+      usedSplat = true;
+      groupMap.set(groupIdx, ':splat');
+      outPattern += '*';
+      lossy = true;
+      continue;
+    }
+
+    if (SIMPLE_GROUP_RE.test(g)) {
+      const paramName = `:param${groupIdx}`;
+      groupMap.set(groupIdx, paramName);
+      relaxedConstraints.push(g);
+      outPattern += paramName;
+      lossy = true;
+      continue;
+    }
+
+    return {
+      pattern: source,
+      destination,
+      lossy: true,
+      unsupported: true,
+      note: `Unsupported regex capture group (${g}) on line ${line} — commented out for Netlify _redirects.`,
+    };
+  }
+
+  // Substitute backreferences ($1, $2, ...) and detect any unmapped refs
+  const unmappedRefs: string[] = [];
+  const outDest = destination.replace(/\$(\d+)/g, (full, numStr: string) => {
+    const idx = Number(numStr);
+    const replacement = groupMap.get(idx);
+    if (replacement) return replacement;
+    unmappedRefs.push(full);
+    return full;
+  });
+
+  if (unmappedRefs.length > 0) {
+    return {
+      pattern: source,
+      destination,
+      lossy: true,
+      unsupported: true,
+      note: `Unmapped regex backreference(s) (${unmappedRefs.join(', ')}) on line ${line} — commented out for Netlify _redirects.`,
+    };
+  }
+
+  if (!outPattern.startsWith('/') && !outPattern.startsWith('http')) {
+    outPattern = `/${outPattern}`;
+  }
+
+  let note: string | undefined;
+  if (relaxedConstraints.length > 0) {
+    note = `Regex constraint(s) (${relaxedConstraints.join(', ')}) on line ${line} are relaxed to named parameter(s) in Netlify _redirects.`;
+  } else if (usedSplat) {
+    note = 'Converted regex capture (.*) to netlify wildcard syntax.';
+  }
+
+  return { pattern: outPattern, destination: outDest, lossy, note };
+}
+
 function convertSourcePattern(source: string, from: Platform, to: Platform, isRegex?: boolean): { pattern: string; lossy: boolean; note?: string } {
   let lossy = false;
   let note: string | undefined;
 
-  // Handle regex sources (e.g. Nginx -> declarative platforms)
-  if (isRegex || from === 'nginx') {
+  // Handle regex sources (e.g. Nginx regex -> declarative platforms)
+  if (isRegex) {
     if (to === 'nginx') return { pattern: source, lossy: false };
 
     let cleaned = source.replace(/^\^/, '').replace(/\$$/, '').replace(/\\\//g, '/');
@@ -145,13 +365,65 @@ export function translateConfig(
     }
   }
 
+  const unsupportedLines = new Map<RouteRule, string>();
+
   const translated = rules.map((r) => {
+    // Regex -> Netlify/Cloudflare _redirects (convert simple groups or comment out unsupported)
+    if (targetPlatform === 'netlify' && r.isRegex) {
+      const rxConv = translateRegexToNetlify(r.source, r.destination, r.line);
+      if (rxConv.lossy) {
+        lossyCount++;
+        if (rxConv.note) addNote(rxConv.note);
+      }
+      if (rxConv.unsupported) {
+        const forceSuffix = r.force ? '!' : '';
+        const commented = `# [UNSUPPORTED REGEX] ${r.source}  ${r.destination || '/'}  ${r.statusCode}${forceSuffix}`;
+        unsupportedLines.set(r, commented);
+        return r;
+      }
+      return { ...r, source: rxConv.pattern, destination: rxConv.destination };
+    }
+
     const srcConv = convertSourcePattern(r.source, sourcePlatform, targetPlatform, r.isRegex);
     if (srcConv.lossy) {
       lossyCount++;
       if (srcConv.note) addNote(srcConv.note);
     }
-    const dest = convertDestination(r.destination, r.source, sourcePlatform, targetPlatform);
+    let dest = convertDestination(r.destination, r.source, sourcePlatform, targetPlatform);
+    let pattern = srcConv.pattern;
+    let force = r.force;
+
+    // Nginx proxy_pass -> Netlify/Cloudflare: preserve forwarded path with /:splat
+    if (
+      sourcePlatform === 'nginx' &&
+      targetPlatform === 'netlify' &&
+      r.flags?.includes('proxy_pass') &&
+      /^https?:\/\//i.test(dest) &&
+      (pattern.endsWith('/*') || pattern.endsWith('/'))
+    ) {
+      if (pattern.endsWith('/')) {
+        pattern = `${pattern}*`;
+      }
+      if (!/:splat|:param\d+|\$\d/.test(dest)) {
+        dest = `${dest.replace(/\/+$/, '')}/:splat`;
+      }
+    }
+
+    // Next.js rewrite phases -> Netlify/Cloudflare fidelity & forced status for beforeFiles
+    if (targetPlatform === 'netlify' && r.kind === 'rewrite') {
+      if (r.flags?.includes('beforeFiles')) {
+        force = true;
+        lossyCount++;
+        addNote(
+          'Next.js `beforeFiles` rewrite overrides static assets (emitted as `200!`). Note that `beforeFiles` / `afterFiles` / `fallback` rewrite phase semantics differ on Netlify `_redirects`.',
+        );
+      } else if (r.flags?.includes('fallback')) {
+        lossyCount++;
+        addNote(
+          'Next.js `fallback` rewrite runs only after static assets and dynamic routes miss — `beforeFiles` / `afterFiles` / `fallback` rewrite phase semantics differ on Netlify `_redirects`.',
+        );
+      }
+    }
 
     if (r.force && targetPlatform !== 'netlify') {
       lossyCount++;
@@ -162,13 +434,15 @@ export function translateConfig(
       addNote('Header/query conditions require Nginx `if` or `map` blocks when migrated.');
     }
 
-    return { ...r, source: srcConv.pattern, destination: dest };
+    return { ...r, source: pattern, destination: dest, force };
   });
 
   if (targetPlatform === 'netlify') {
     const lines = [
       `# Translated from ${sourcePlatform} by RouteTrace`,
       ...translated.map((r) => {
+        const commented = unsupportedLines.get(r);
+        if (commented) return commented;
         const forceSuffix = r.force ? '!' : '';
         return `${r.source}  ${r.destination || '/'}  ${r.statusCode}${forceSuffix}`;
       }),

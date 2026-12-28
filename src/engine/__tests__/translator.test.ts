@@ -96,4 +96,112 @@ describe('Cross-platform translator (Step 2B)', () => {
     expect(trace.finalStatus).toBe(200);
     expect(trace.totalRedirects).toBe(3);
   });
+
+  it('Nginx -> Netlify: converts simple regex capture groups to :param1 / :param2 with lossy warning', () => {
+    const parsed = parseConfig(
+      'nginx',
+      'rewrite ^/v1/([a-z]+)/([0-9]+)$ /v2/$1/$2 last;',
+    );
+    const res = translateConfig(parsed.rules, 'nginx', 'netlify');
+    expect(res.output).toContain('/v1/:param1/:param2  /v2/:param1/:param2  200');
+    expect(res.output).not.toContain('([a-z]+)');
+    expect(res.output).not.toContain('([0-9]+)');
+    expect(res.output).not.toContain('$1');
+    expect(res.output).not.toContain('$2');
+    expect(res.lossyCount).toBeGreaterThan(0);
+    expect(res.notes.some((n) => n.toLowerCase().includes('relaxed') || n.toLowerCase().includes('regex'))).toBe(true);
+  });
+
+  it('Nginx -> Netlify: comments out unsupported regexes (alternation, lookahead, nested groups)', () => {
+    const cases = [
+      {
+        name: 'alternation |',
+        config: 'rewrite ^/(foo|bar)/(.*)$ /baz/$2 permanent;',
+      },
+      {
+        name: 'lookahead (?',
+        config: 'rewrite ^/docs/(?!api/)(.*)$ /guide/$1 permanent;',
+      },
+      {
+        name: 'nested capture groups',
+        config: 'rewrite ^/a/(([a-z]+)/([0-9]+))$ /b/$1 permanent;',
+      },
+    ];
+
+    for (const tc of cases) {
+      const parsed = parseConfig('nginx', tc.config);
+      const res = translateConfig(parsed.rules, 'nginx', 'netlify');
+      expect(res.output, tc.name).toContain('# [UNSUPPORTED REGEX]');
+      expect(res.lossyCount, tc.name).toBeGreaterThan(0);
+      expect(
+        res.notes.some((n) => n.toLowerCase().includes('unsupported')),
+        tc.name,
+      ).toBe(true);
+    }
+  });
+
+  it('Nginx -> Netlify: preserves /:splat on proxy_pass location blocks', () => {
+    const parsed = parseConfig(
+      'nginx',
+      [
+        'server {',
+        '  location /api/ {',
+        '    proxy_pass https://api.routetrace.dev;',
+        '  }',
+        '}',
+      ].join('\n'),
+    );
+    const res = translateConfig(parsed.rules, 'nginx', 'netlify');
+    expect(res.output).toContain('/api/*  https://api.routetrace.dev/:splat  200');
+  });
+
+  it('Nginx -> Netlify: translates simple splat regex to /* and :splat', () => {
+    const parsed = parseConfig('nginx', 'rewrite ^/old/(.*)$ /new/$1 permanent;');
+    const res = translateConfig(parsed.rules, 'nginx', 'netlify');
+    expect(res.output).toContain('/old/*  /new/:splat  301');
+  });
+
+  it('Next.js -> Netlify: emits 200! and lossy warning for beforeFiles rewrite', () => {
+    const cfg = `
+const nextConfig = {
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: "/healthz", destination: "/api/health" },
+      ],
+    };
+  },
+};
+export default nextConfig;
+`;
+    const parsed = parseConfig('nextjs', cfg);
+    const res = translateConfig(parsed.rules, 'nextjs', 'netlify');
+    expect(res.output).toContain('/healthz  /api/health  200!');
+    expect(res.lossyCount).toBeGreaterThan(0);
+    expect(
+      res.notes.some((n) => n.includes('beforeFiles') && n.includes('fallback')),
+    ).toBe(true);
+  });
+
+  it('Next.js -> Netlify: reports lossyCount > 0 and phase warning for fallback rewrite', () => {
+    const cfg = `
+const nextConfig = {
+  async rewrites() {
+    return {
+      fallback: [
+        { source: "/:path*", destination: "https://legacy.example.com/:path*" },
+      ],
+    };
+  },
+};
+export default nextConfig;
+`;
+    const parsed = parseConfig('nextjs', cfg);
+    const res = translateConfig(parsed.rules, 'nextjs', 'netlify');
+    expect(res.output).toContain('/*  https://legacy.example.com/:splat  200');
+    expect(res.lossyCount).toBeGreaterThan(0);
+    expect(
+      res.notes.some((n) => n.includes('fallback') && n.includes('beforeFiles')),
+    ).toBe(true);
+  });
 });

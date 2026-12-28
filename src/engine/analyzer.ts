@@ -357,27 +357,32 @@ export function analyzeConfig(parseResult: ParseResult): Diagnostic[] {
 
         if (!reportedCycleKeys.has(key) && cycleRules.length > 0) {
           reportedCycleKeys.add(key);
+          const primary = cycleRules.find((r) => r.line === cycleLines[0]) ?? cycleRules[0];
+          const primaryIdx = cycleRules.indexOf(primary);
+          const orderedRules = [
+            ...cycleRules.slice(primaryIdx),
+            ...cycleRules.slice(0, primaryIdx),
+          ];
           const pathDesc =
-            cycleRules.length === 1
-              ? `${cycleRules[0].source} → ${cycleRules[0].destination}`
-              : [...cycleRules.map((r) => r.source), cycleRules[0].source].join(' → ');
+            orderedRules.length === 1
+              ? `${orderedRules[0].source} → ${orderedRules[0].destination}`
+              : [...orderedRules.map((r) => r.source), orderedRules[0].source].join(' → ');
 
-          const primary = cycleRules[0];
           diagnostics.push({
             id: nextId('loop'),
             severity: 'error',
             category: 'infinite-loop',
             title:
-              cycleRules.length === 1
+              orderedRules.length === 1
                 ? 'Self-Referencing Infinite Loop'
-                : `Infinite Redirect Loop (${cycleRules.length} rules)`,
+                : `Infinite Redirect Loop (${orderedRules.length} rules)`,
             message: `Cycle detected: ${pathDesc}. Browsers will abort with ERR_TOO_MANY_REDIRECTS.`,
             line: primary.line,
             endLine: primary.endLine,
             relatedLines: cycleLines.filter((l) => l !== primary.line),
             ruleId: primary.id,
             suggestion:
-              cycleRules.length === 1
+              orderedRules.length === 1
                 ? `Remove or change the destination on line ${primary.line} so it does not match its own source pattern.`
                 : `Break the cycle between lines ${cycleLines.join(', ')} by pointing directly to the final destination.`,
           });
