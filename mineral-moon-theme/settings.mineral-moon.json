@@ -1,0 +1,135 @@
+{
+  // Paste these keys into your VS Code / Antigravity User settings.json
+  // to apply "Mineral Moon" without packaging a .vsix extension.
+  //
+  // Tip: For strict WCAG AA (>= 4.5:1) on comments & strings even over
+  // active-line highlights, swap:
+  //   comments: "#7E8490" (5.30:1 on #09090B)
+  //   strings:  "#CF7F55" (6.46:1 on #09090B)
+  "workbench.colorCustomizations": {
+    "focusBorder": "#C96A36B3",
+    "foreground": "#EAECEF",
+    "disabledForeground": "#636873",
+    "selection.background": "#C96A3642",
+    "descriptionForeground": "#8C919B",
+    "icon.foreground": "#8C919B",
+
+    "editor.background": "#09090B",
+    "editor.foreground": "#EAECEF",
+    "editorCursor.foreground": "#C96A36",
+    "editor.lineHighlightBackground": "#ECEEF20F",
+    "editor.lineHighlightBorder": "#ECEEF21F",
+    "editor.selectionBackground": "#C96A3638",
+    "editor.selectionHighlightBackground": "#ECEEF214",
+    "editor.selectionHighlightBorder": "#ECEEF21F",
+    "editorLineNumber.foreground": "#525761",
+    "editorLineNumber.activeForeground": "#DF824D",
+    "editorBracketMatch.background": "#C96A3629",
+    "editorBracketMatch.border": "#C96A36",
+    "editorIndentGuide.background1": "#ECEEF20F",
+    "editorIndentGuide.activeBackground1": "#ECEEF22B",
+
+    "sideBar.background": "#111215",
+    "sideBar.foreground": "#EAECEF",
+    "sideBar.border": "#ECEEF21A",
+    "sideBarSectionHeader.background": "#141518",
+    "sideBarSectionHeader.foreground": "#8C919B",
+
+    "activityBar.background": "#111215",
+    "activityBar.foreground": "#ECEEF2",
+    "activityBar.inactiveForeground": "#7B808A",
+    "activityBar.border": "#ECEEF21A",
+    "activityBar.activeBorder": "#C96A36",
+    "activityBarBadge.background": "#C96A36",
+    "activityBarBadge.foreground": "#09090B",
+
+    "editorGroupHeader.tabsBackground": "#111215",
+    "editorGroupHeader.tabsBorder": "#ECEEF21A",
+    "tab.activeBackground": "#181A1F",
+    "tab.activeForeground": "#ECEEF2",
+    "tab.activeBorder": "#C96A36",
+    "tab.activeBorderTop": "#C96A36",
+    "tab.inactiveBackground": "#111215",
+    "tab.inactiveForeground": "#7B808A",
+    "tab.border": "#ECEEF214",
+
+    "panel.background": "#181A1F",
+    "panel.border": "#ECEEF21F",
+    "panelTitle.activeBorder": "#C96A36",
+    "panelTitle.activeForeground": "#ECEEF2",
+    "panelTitle.inactiveForeground": "#7B808A",
+
+    "statusBar.background": "#111215",
+    "statusBar.foreground": "#8C919B",
+    "statusBar.border": "#ECEEF21A",
+    "statusBar.debuggingBackground": "#8C3E21",
+    "statusBar.debuggingForeground": "#ECEEF2",
+    "statusBarItem.remoteBackground": "#C96A36",
+    "statusBarItem.remoteForeground": "#09090B",
+    "statusBarItem.prominentForeground": "#DF824D",
+
+    "titleBar.activeBackground": "#111215",
+    "titleBar.activeForeground": "#EAECEF",
+    "titleBar.border": "#ECEEF21A",
+
+    "button.background": "#C96A36",
+    "button.foreground": "#09090B",
+    "button.hoverBackground": "#DF824D",
+    "input.background": "#111215",
+    "input.border": "#ECEEF21F",
+    "input.foreground": "#EAECEF",
+    "input.placeholderForeground": "#7B808A",
+
+    "list.activeSelectionBackground": "#C96A3629",
+    "list.activeSelectionForeground": "#ECEEF2",
+    "list.inactiveSelectionBackground": "#ECEEF212",
+    "list.hoverBackground": "#ECEEF20D",
+    "list.highlightForeground": "#DF824D",
+
+    "editorWidget.background": "#1E2026",
+    "editorWidget.border": "#ECEEF21F",
+    "editorSuggestWidget.background": "#1E2026",
+    "editorSuggestWidget.selectedBackground": "#C96A362E",
+    "quickInput.background": "#1E2026",
+    "quickInputList.focusBackground": "#C96A362E",
+
+    "terminal.background": "#09090B",
+    "terminal.foreground": "#EAECEF",
+    "terminalCursor.foreground": "#C96A36",
+    "terminal.selectionBackground": "#C96A3638"
+  },
+  "editor.tokenColorCustomizations": {
+    "comments": {
+      "foreground": "#636873",
+      "fontStyle": "italic"
+    },
+    "keywords": "#D4743B",
+    "functions": "#F0F2F5",
+    "strings": "#B86B43",
+    "numbers": "#DFAA76",
+    "types": "#A9B4C2",
+    "variables": "#EAECEF",
+    "textMateRules": [
+      {
+        "scope": ["keyword.operator", "storage.type.function.arrow"],
+        "settings": { "foreground": "#D4743B" }
+      },
+      {
+        "scope": ["entity.name.function", "support.function"],
+        "settings": { "foreground": "#F0F2F5" }
+      },
+      {
+        "scope": ["constant", "constant.language", "constant.numeric", "variable.other.enummember"],
+        "settings": { "foreground": "#DFAA76" }
+      },
+      {
+        "scope": ["entity.name.class", "entity.name.interface", "entity.name.type", "support.type", "support.class"],
+        "settings": { "foreground": "#A9B4C2" }
+      },
+      {
+        "scope": ["comment", "punctuation.definition.comment"],
+        "settings": { "foreground": "#636873", "fontStyle": "italic" }
+      }
+    ]
+  }
+}

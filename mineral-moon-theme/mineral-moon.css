@@ -1,0 +1,352 @@
+/* ==========================================================================
+ * Mineral Moon — Dark-Mode UI Theme & Design System
+ * Inspired by a glowing silver-and-copper mineral moon in deep black space.
+ * Includes CSS custom properties, Tailwind v4 @theme block, atmospheric
+ * utilities (lunar halo, static starfield, glassmorphic cards), and core
+ * component styles for navbar, hero, cards, tabs, inputs, and buttons.
+ * ========================================================================== */
+
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap");
+
+:root {
+  color-scheme: dark;
+
+  /* --- Core Palette --- */
+  --mm-void: #09090b;             /* Primary Background (Void Black) */
+  --mm-sidebar: #111215;          /* Sidebar / Activity Bar */
+  --mm-obsidian: #141518;         /* Secondary Surface / Cards */
+  --mm-panel: #181a1f;            /* Active Tabs & Panels */
+  --mm-lunar-slate: #1e2026;      /* Elevated Surface / Modals */
+
+  /* --- Text Hierarchy --- */
+  --mm-text-primary: #eceef2;     /* Primary Text (Silver White) — 17.13:1 on #09090B */
+  --mm-text-editor: #eaecef;      /* Editor Foreground (Lunar White) — 16.81:1 on #09090B */
+  --mm-text-bright: #f0f2f5;      /* Functions / High Emphasis — 17.74:1 on #09090B */
+  --mm-text-muted: #8c919b;       /* Secondary / Muted Text (Crater Gray) — 6.29:1 on #09090B */
+  --mm-text-subtle: #7b808a;      /* Crater Slate — 5.02:1 on #09090B */
+  --mm-text-inverse: #09090b;     /* On Burnt Copper controls — 5.30:1 on #C96A36 */
+
+  /* --- Metallic Copper Accents --- */
+  --mm-accent: #c96a36;           /* Primary Accent (Burnt Copper) */
+  --mm-accent-hover: #df824d;     /* Hover / Active Accent (Warm Rust) */
+  --mm-accent-deep: #8c3e21;      /* Deep Accent (Iron Oxide / Terracotta) */
+  --mm-accent-glow: rgba(201, 106, 54, 0.28);
+  --mm-accent-ring: rgba(201, 106, 54, 0.45);
+  --mm-accent-soft: rgba(201, 106, 54, 0.14);
+
+  /* --- Borders & Lunar Highlights --- */
+  --mm-border: rgba(236, 238, 242, 0.10);
+  --mm-border-strong: rgba(236, 238, 242, 0.16);
+  --mm-silver-glow: rgba(236, 238, 242, 0.12);
+  --mm-silver-highlight: rgba(240, 242, 245, 0.08);
+
+  /* --- Syntax Palette --- */
+  --mm-syn-keyword: #d4743b;      /* Keywords & Operators (Burnt Copper) */
+  --mm-syn-function: #f0f2f5;     /* Functions & Methods (Lunar Silver) */
+  --mm-syn-string: #b86b43;       /* Strings (Warm Amber / Terracotta) */
+  --mm-syn-string-aa: #cf7f55;    /* High-legibility string variant (6.46:1) */
+  --mm-syn-constant: #dfaa76;     /* Constants & Numbers (Pale Gold / Ochre) */
+  --mm-syn-type: #a9b4c2;         /* Types & Classes (Cool Slate Blue-Gray) */
+  --mm-syn-comment: #636873;      /* Comments (Muted Charcoal Gray) */
+  --mm-syn-comment-aa: #7e8490;   /* High-legibility comment variant (5.30:1) */
+
+  /* --- Semantic Status --- */
+  --mm-success: #76b38b;
+  --mm-warning: #dfaa76;
+  --mm-error: #e06c65;
+  --mm-info: #a9b4c2;
+
+  /* --- Typography --- */
+  --mm-font-display: "Space Grotesk", "Geist", ui-sans-serif, system-ui, sans-serif;
+  --mm-font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --mm-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* --- Shape & Elevation --- */
+  --mm-radius-sm: 6px;
+  --mm-radius-md: 10px;
+  --mm-radius-lg: 16px;
+  --mm-radius-pill: 9999px;
+  --mm-shadow-card:
+    inset 0 1px 0 0 var(--mm-silver-highlight),
+    0 18px 42px -24px rgba(0, 0, 0, 0.85);
+  --mm-shadow-copper:
+    0 0 0 1px rgba(223, 130, 77, 0.35),
+    0 0 24px -4px rgba(201, 106, 54, 0.42),
+    0 8px 20px -10px rgba(0, 0, 0, 0.8);
+}
+
+/* --- Optional Tailwind v4 Token Bridge ---
+@theme inline {
+  --color-void: var(--mm-void);
+  --color-sidebar: var(--mm-sidebar);
+  --color-obsidian: var(--mm-obsidian);
+  --color-panel: var(--mm-panel);
+  --color-lunar-slate: var(--mm-lunar-slate);
+  --color-silver: var(--mm-text-primary);
+  --color-crater: var(--mm-text-muted);
+  --color-copper: var(--mm-accent);
+  --color-rust: var(--mm-accent-hover);
+  --color-oxide: var(--mm-accent-deep);
+  --color-border-subtle: var(--mm-border);
+  --color-ochre: var(--mm-syn-constant);
+  --color-slate-cool: var(--mm-syn-type);
+  --font-display: var(--mm-font-display);
+  --font-sans: var(--mm-font-sans);
+  --font-mono: var(--mm-font-mono);
+}
+*/
+
+/* --- Base Reset & Deep-Space Canvas --- */
+.mm-canvas {
+  position: relative;
+  min-height: 100vh;
+  background-color: var(--mm-void);
+  color: var(--mm-text-primary);
+  font-family: var(--mm-font-sans);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  /* Combined mineral moon + night sky wallpaper fading smoothly into Void Black */
+  background-image:
+    linear-gradient(180deg, rgba(9, 9, 11, 0.34) 0%, rgba(9, 9, 11, 0.62) 48%, rgba(9, 9, 11, 0.94) 82%, #09090b 100%),
+    radial-gradient(ellipse 68% 46% at 62% 28%, rgba(236, 238, 242, 0.08), rgba(201, 106, 54, 0.03) 48%, transparent 74%),
+    url("./mineral-moon-wallpaper.jpg");
+  background-size: cover, cover, cover;
+  background-position: center top, center top, center top;
+  background-repeat: no-repeat;
+  background-attachment: scroll, scroll, fixed;
+}
+
+/* Subtle static SVG grain texture overlay for depth without banding */
+.mm-canvas::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  z-index: 0;
+}
+
+.mm-canvas > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* --- Typography --- */
+.mm-display {
+  font-family: var(--mm-font-display);
+  letter-spacing: -0.025em;
+  color: var(--mm-text-bright);
+  line-height: 1.08;
+}
+
+.mm-mono-label {
+  font-family: var(--mm-font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mm-text-muted);
+}
+
+/* --- Navbar --- */
+.mm-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1.5rem;
+  background: rgba(17, 18, 21, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--mm-border);
+}
+
+/* --- Hero with Radial Silver Lunar Halo --- */
+.mm-hero {
+  position: relative;
+  isolation: isolate;
+}
+
+.mm-hero::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  width: min(680px, 92vw);
+  height: min(420px, 60vw);
+  transform: translate(-50%, -50%);
+  background:
+    radial-gradient(circle at 46% 48%, rgba(236, 238, 242, 0.13), transparent 58%),
+    radial-gradient(circle at 58% 54%, rgba(201, 106, 54, 0.09), transparent 52%);
+  filter: blur(28px);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* --- Glassmorphic Cards --- */
+.mm-card {
+  background: linear-gradient(180deg, rgba(30, 32, 38, 0.62) 0%, rgba(20, 21, 24, 0.82) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius-lg);
+  box-shadow: var(--mm-shadow-card);
+  transition: border-color 180ms ease, box-shadow 200ms ease, transform 200ms ease;
+}
+
+.mm-card:hover {
+  border-color: var(--mm-border-strong);
+  box-shadow:
+    inset 0 1px 0 0 rgba(240, 242, 245, 0.12),
+    0 22px 48px -24px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(201, 106, 54, 0.14);
+}
+
+.mm-card-elevated {
+  background: rgba(30, 32, 38, 0.92);
+  border: 1px solid var(--mm-silver-glow);
+  border-radius: var(--mm-radius-lg);
+  box-shadow: var(--mm-shadow-card);
+}
+
+/* --- Badges & Metadata Chips --- */
+.mm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--mm-radius-pill);
+  font-family: var(--mm-font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  color: var(--mm-text-primary);
+  background: rgba(236, 238, 242, 0.06);
+  border: 1px solid var(--mm-border);
+}
+
+.mm-badge-copper {
+  color: var(--mm-accent-hover);
+  background: var(--mm-accent-soft);
+  border-color: rgba(201, 106, 54, 0.32);
+}
+
+/* --- Buttons --- */
+.mm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1.15rem;
+  border-radius: var(--mm-radius-md);
+  font-family: var(--mm-font-sans);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 180ms ease, transform 120ms ease;
+}
+
+.mm-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--mm-accent-ring);
+}
+
+.mm-btn-primary {
+  background: var(--mm-accent);
+  color: var(--mm-text-inverse); /* 5.30:1 WCAG AA */
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.mm-btn-primary:hover {
+  background: var(--mm-accent-hover); /* #09090B on #DF824D = 7.05:1 AAA */
+  box-shadow: var(--mm-shadow-copper);
+  transform: translateY(-1px);
+}
+
+.mm-btn-primary:active {
+  background: var(--mm-accent-deep);
+  color: var(--mm-text-primary); /* 6.40:1 AA */
+  transform: translateY(0);
+}
+
+.mm-btn-ghost {
+  background: rgba(236, 238, 242, 0.04);
+  color: var(--mm-text-primary);
+  border: 1px solid var(--mm-border);
+}
+
+.mm-btn-ghost:hover {
+  background: rgba(236, 238, 242, 0.09);
+  border-color: var(--mm-border-strong);
+  box-shadow: 0 0 20px -8px rgba(236, 238, 242, 0.25);
+}
+
+/* --- Inputs --- */
+.mm-input {
+  width: 100%;
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--mm-radius-md);
+  background: var(--mm-sidebar);
+  color: var(--mm-text-primary);
+  border: 1px solid var(--mm-border);
+  font-family: var(--mm-font-sans);
+  font-size: 0.92rem;
+  transition: border-color 160ms ease, box-shadow 180ms ease, background-color 160ms ease;
+}
+
+.mm-input::placeholder {
+  color: var(--mm-text-subtle);
+}
+
+.mm-input:hover {
+  border-color: var(--mm-border-strong);
+}
+
+.mm-input:focus {
+  outline: none;
+  background: var(--mm-obsidian);
+  border-color: var(--mm-accent);
+  box-shadow: 0 0 0 3px var(--mm-accent-glow);
+}
+
+/* --- Tabs --- */
+.mm-tablist {
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: var(--mm-radius-md);
+  background: var(--mm-sidebar);
+  border: 1px solid var(--mm-border);
+}
+
+.mm-tab {
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--mm-radius-sm);
+  font-family: var(--mm-font-mono);
+  font-size: 0.78rem;
+  color: var(--mm-text-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 160ms ease;
+}
+
+.mm-tab:hover {
+  color: var(--mm-text-primary);
+  background: rgba(236, 238, 242, 0.05);
+}
+
+.mm-tab[aria-selected="true"],
+.mm-tab.is-active {
+  color: var(--mm-text-bright);
+  background: var(--mm-panel);
+  border-color: rgba(201, 106, 54, 0.45);
+  box-shadow:
+    inset 0 -2px 0 var(--mm-accent),
+    0 0 16px -6px var(--mm-accent-glow);
+}

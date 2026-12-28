@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mineral Moon — Design System &amp; Theme Preview</title>
+    <link rel="stylesheet" href="./mineral-moon.css" />
+    <style>
+      * { box-sizing: border-box; margin: 0; }
+      .wrap { max-width: 1120px; margin: 0 auto; padding: 0 1.5rem; }
+      .hero-inner { padding: 5.5rem 0 4rem; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 1.25rem; }
+      .moon-orb {
+        width: 96px; height: 96px; border-radius: 50%;
+        background:
+          radial-gradient(circle at 38% 58%, rgba(201,106,54,0.85), rgba(140,62,33,0.45) 38%, transparent 66%),
+          radial-gradient(circle at 64% 40%, rgba(169,180,194,0.48), transparent 52%),
+          radial-gradient(circle at 35% 30%, #f0f2f5 0%, #c8cdd6 48%, #7b808a 82%, #3a3f4a 100%);
+        box-shadow: 0 0 48px rgba(236,238,242,0.22), 0 0 18px rgba(201,106,54,0.16), inset 0 0 0 1px rgba(236,238,242,0.3);
+      }
+      .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.1rem; }
+      .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 0.75rem; }
+      .swatch { padding: 0.75rem; display: flex; align-items: center; gap: 0.75rem; border-radius: 12px; background: var(--mm-obsidian); border: 1px solid var(--mm-border); }
+      .chip { width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.12); }
+      .code-box {
+        font-family: var(--mm-font-mono); font-size: 0.86rem; line-height: 1.75;
+        background: var(--mm-void); border: 1px solid var(--mm-border); border-radius: 14px;
+        overflow: hidden;
+      }
+      .code-tabs { display: flex; background: var(--mm-sidebar); border-bottom: 1px solid var(--mm-border); }
+      .code-tab { padding: 0.55rem 1rem; font-size: 0.78rem; color: var(--mm-text-subtle); border-right: 1px solid var(--mm-border); }
+      .code-tab.active { background: var(--mm-panel); color: var(--mm-text-primary); border-top: 2px solid var(--mm-accent); border-bottom: 1px solid var(--mm-accent); }
+      .code-line { display: flex; gap: 1.25rem; padding: 0.08rem 1rem; }
+      .code-line.active-line { background: rgba(236,238,242,0.06); box-shadow: inset 0 1px 0 rgba(236,238,242,0.12), inset 0 -1px 0 rgba(236,238,242,0.12); }
+      .ln { color: #525761; user-select: none; min-width: 1.5rem; text-align: right; }
+      .ln.active { color: var(--mm-accent-hover); }
+      .cursor { display: inline-block; width: 2px; height: 1em; background: var(--mm-accent); vertical-align: text-bottom; margin-left: 1px; }
+    </style>
+  </head>
+  <body class="mm-canvas">
+    <nav class="mm-navbar">
+      <div style="display:flex;align-items:center;gap:0.7rem;">
+        <div class="moon-orb" style="width:24px;height:24px;box-shadow:0 0 12px rgba(236,238,242,0.22);"></div>
+        <span class="mm-display" style="font-size:1.05rem;font-weight:600;">Mineral Moon</span>
+        <span class="mm-badge mm-badge-copper">v1.0.0</span>
+      </div>
+      <div class="mm-tablist" role="tablist">
+        <button class="mm-tab is-active" aria-selected="true" data-mode="standard">Standard</button>
+        <button class="mm-tab" aria-selected="false" data-mode="aa">WCAG AA+</button>
+      </div>
+      <div style="display:flex;gap:0.6rem;">
+        <button class="mm-btn mm-btn-ghost" type="button">Tokens</button>
+        <button class="mm-btn mm-btn-primary" type="button">Apply Theme</button>
+      </div>
+    </nav>
+
+    <main class="wrap">
+      <section class="mm-hero hero-inner" style="padding:7.5rem 0 4.5rem;">
+        <span class="mm-mono-label" style="padding:0.28rem 0.7rem;border-radius:9999px;background:rgba(9,9,11,0.55);border:1px solid var(--mm-border);backdrop-filter:blur(8px);">Celestial Dark Design System</span>
+        <h1 class="mm-display" style="font-size:clamp(2.4rem,5vw,3.75rem);font-weight:700;max-width:16ch;text-shadow:0 6px 28px rgba(0,0,0,0.75);">
+          Silver light over void obsidian.
+        </h1>
+        <p style="color:#d6dae1;max-width:56ch;font-size:1.02rem;text-shadow:0 2px 14px rgba(0,0,0,0.8);">
+          A high-contrast dark theme pairing your mineral moon astrophotography with cool lunar silver text and restrained burnt-copper metallic highlights.
+        </p>
+        <div style="display:flex;flex-wrap:wrap;gap:0.75rem;justify-content:center;margin-top:0.5rem;">
+          <button class="mm-btn mm-btn-primary" type="button">Copy settings.json</button>
+          <button class="mm-btn mm-btn-ghost" type="button">View Palette</button>
+        </div>
+      </section>
+
+      <section style="margin-bottom:2.5rem;">
+        <div class="code-box" aria-label="Syntax preview">
+          <div class="code-tabs">
+            <div class="code-tab active">lunarPhase.ts</div>
+            <div class="code-tab">theme.json</div>
+            <div class="code-tab">tokens.css</div>
+          </div>
+          <div style="padding:0.9rem 0;">
+            <div class="code-line"><span class="ln">1</span><span><span id="c1" style="color:var(--mm-syn-comment);font-style:italic;">// Mineral Moon — subtle iron-oxide maria over silver crust</span></span></div>
+            <div class="code-line"><span class="ln">2</span><span><span style="color:var(--mm-syn-keyword);">export interface</span> <span style="color:var(--mm-syn-type);">MineralSample</span> {</span></div>
+            <div class="code-line"><span class="ln">3</span><span>  region<span style="color:var(--mm-syn-keyword);">:</span> <span style="color:var(--mm-syn-type);">string</span>;</span></div>
+            <div class="code-line"><span class="ln">4</span><span>  albedo<span style="color:var(--mm-syn-keyword);">:</span> <span style="color:var(--mm-syn-type);">number</span>;</span></div>
+            <div class="code-line"><span class="ln">5</span><span>}</span></div>
+            <div class="code-line"><span class="ln">6</span><span></span></div>
+            <div class="code-line active-line"><span class="ln active">7</span><span><span style="color:var(--mm-syn-keyword);">export function</span> <span style="color:var(--mm-syn-function);">inspectCrater</span>(sample<span style="color:var(--mm-syn-keyword);">:</span> <span style="color:var(--mm-syn-type);">MineralSample</span>) {</span></div>
+            <div class="code-line"><span class="ln">8</span><span>  <span style="color:var(--mm-syn-keyword);">const</span> threshold <span style="color:var(--mm-syn-keyword);">=</span> <span style="color:var(--mm-syn-constant);">0.42</span>;</span></div>
+            <div class="code-line"><span class="ln">9</span><span>  <span style="color:var(--mm-syn-keyword);">return</span> sample.albedo <span style="color:var(--mm-syn-keyword);">&gt;=</span> threshold <span style="color:var(--mm-syn-keyword);">?</span> <span id="s1" style="color:var(--mm-syn-string);">"lunar-silver"</span> <span style="color:var(--mm-syn-keyword);">:</span> <span id="s2" style="color:var(--mm-syn-string);">"burnt-copper"</span>;<span class="cursor"></span></span></div>
+            <div class="code-line"><span class="ln">10</span><span>}</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="grid-3" style="margin-bottom:2.5rem;">
+        <article class="mm-card" style="padding:1.4rem;">
+          <span class="mm-mono-label">Surfaces</span>
+          <h2 class="mm-display" style="font-size:1.25rem;margin:0.4rem 0 0.5rem;">Layered Depth</h2>
+          <p style="color:var(--mm-text-muted);font-size:0.92rem;">Void black editor canvas anchored by obsidian cards and translucent 1px silver hairlines.</p>
+          <div style="margin-top:1rem;"><input class="mm-input" placeholder="Search lunar tokens..." /></div>
+        </article>
+        <article class="mm-card" style="padding:1.4rem;">
+          <span class="mm-mono-label">Contrast</span>
+          <h2 class="mm-display" style="font-size:1.25rem;margin:0.4rem 0 0.5rem;">17.1:1 Primary Text</h2>
+          <p style="color:var(--mm-text-muted);font-size:0.92rem;">Crater gray hits 6.29:1 on void black; dark text on burnt copper buttons clears WCAG AA at 5.30:1.</p>
+          <div style="margin-top:1rem;display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <span class="mm-badge">AA 5.30:1</span>
+            <span class="mm-badge mm-badge-copper">AAA 17.13:1</span>
+          </div>
+        </article>
+        <article class="mm-card" style="padding:1.4rem;">
+          <span class="mm-mono-label">Accents</span>
+          <h2 class="mm-display" style="font-size:1.25rem;margin:0.4rem 0 0.5rem;">Metallic Warmth</h2>
+          <p style="color:var(--mm-text-muted);font-size:0.92rem;">Burnt copper stays reserved for active tab borders, cursor, focus rings, and interactive glow states.</p>
+          <div style="margin-top:1rem;display:flex;gap:0.6rem;">
+            <button class="mm-btn mm-btn-primary" type="button">Primary</button>
+            <button class="mm-btn mm-btn-ghost" type="button">Secondary</button>
+          </div>
+        </article>
+      </section>
+
+      <section style="padding-bottom:4rem;">
+        <h2 class="mm-display" style="font-size:1.3rem;margin-bottom:0.9rem;">Palette Tokens</h2>
+        <div class="swatches">
+          <div class="swatch"><div class="chip" style="background:#09090B;"></div><div><div style="font-size:0.84rem;font-weight:600;">Void Black</div><div class="mm-mono-label">#09090B</div></div></div>
+          <div class="swatch"><div class="chip" style="background:#111215;"></div><div><div style="font-size:0.84rem;font-weight:600;">Sidebar</div><div class="mm-mono-label">#111215</div></div></div>
+          <div class="swatch"><div class="chip" style="background:#141518;"></div><div><div style="font-size:0.84rem;font-weight:600;">Obsidian</div><div class="mm-mono-label">#141518</div></div></div>
+          <div class="swatch"><div class="chip" style="background:#181A1F;"></div><div><div style="font-size:0.84rem;font-weight:600;">Panel / Tab</div><div class="mm-mono-label">#181A1F</div></div></div>
+          <div class="swatch"><div class="chip" style="background:#1E2026;"></div><div><div style="font-size:0.84rem;font-weight:600;">Lunar Slate</div><div class="mm-mono-label">#1E2026</div></div></div>
+          <div class="swatch"><div class="chip" style="background:#ECEEF2;"></div><div><div style="font-size:0.84rem;font-weight:600;">Silver White</div><div class="mm-mono-label">#ECEEF2</div></div></div>
+          <div class="swatch"><div class="chip" style="background:#8C919B;"></div><div><div style="font-size:0.84rem;font-weight:600;">Crater Gray</div><div class="mm-mono-label">#8C919B</div></div></div>
+          <div class="swatch"><div class="chip" style="background:#C96A36;"></div><div><div style="font-size:0.84rem;font-weight:600;">Burnt Copper</div><div class="mm-mono-label">#C96A36</div></div></div>
+          <div class="swatch"><div class="chip" style="background:#DF824D;"></div><div><div style="font-size:0.84rem;font-weight:600;">Warm Rust</div><div class="mm-mono-label">#DF824D</div></div></div>
+          <div class="swatch"><div class="chip" style="background:#8C3E21;"></div><div><div style="font-size:0.84rem;font-weight:600;">Iron Oxide</div><div class="mm-mono-label">#8C3E21</div></div></div>
+          <div class="swatch"><div class="chip" style="background:#DFAA76;"></div><div><div style="font-size:0.84rem;font-weight:600;">Pale Gold</div><div class="mm-mono-label">#DFAA76</div></div></div>
+          <div class="swatch"><div class="chip" style="background:#A9B4C2;"></div><div><div style="font-size:0.84rem;font-weight:600;">Cool Slate</div><div class="mm-mono-label">#A9B4C2</div></div></div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      document.querySelectorAll('[data-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-mode]').forEach((b) => {
+            b.classList.remove('is-active');
+            b.setAttribute('aria-selected', 'false');
+          });
+          btn.classList.add('is-active');
+          btn.setAttribute('aria-selected', 'true');
+          const aa = btn.dataset.mode === 'aa';
+          document.getElementById('c1').style.color = aa ? '#7E8490' : '#636873';
+          document.getElementById('s1').style.color = aa ? '#CF7F55' : '#B86B43';
+          document.getElementById('s2').style.color = aa ? '#CF7F55' : '#B86B43';
+        });
+      });
+    </script>
+  </body>
+</html>
