@@ -96,7 +96,7 @@ export function App() {
 
   const [highlightLine, setHighlightLine] = useState<number | null>(null);
   const [highlightNonce, setHighlightNonce] = useState(0);
-  const [mobilePane, setMobilePane] = useState<'editor' | 'inspector'>('editor');
+  const [mobilePane, setMobilePane] = useState<'editor' | 'inspector'>('inspector');
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -283,6 +283,15 @@ export function App() {
     return matched?.quickUrls ?? [];
   }, [activeSampleId, platform]);
 
+  const handleSubmitUrl = useCallback(
+    (submittedUrl: string) => {
+      setTestUrl(submittedUrl);
+      setActiveTab('trace');
+      setMobilePane('inspector');
+    },
+    [],
+  );
+
   const handleResetSample = useCallback(() => {
     const current =
       SAMPLE_CONFIGS.find((s) => s.id === activeSampleId) ??
@@ -404,6 +413,7 @@ export function App() {
             <UrlTesterBar
               url={testUrl}
               onUrlChange={setTestUrl}
+              onSubmitUrl={handleSubmitUrl}
               trace={trace}
               quickUrls={activeQuickUrls}
               onResetUrl={() => {

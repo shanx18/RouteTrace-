@@ -1,8 +1,10 @@
+import type { FormEvent } from 'react';
 import {
   AlertOctagon,
   ArrowRightLeft,
   CheckCircle2,
   Clock,
+  CornerDownLeft,
   ExternalLink,
   GitBranch,
   Globe,
@@ -14,6 +16,7 @@ import type { TraceOutcome, TraceResult } from '../engine/types';
 export interface UrlTesterBarProps {
   url: string;
   onUrlChange: (url: string) => void;
+  onSubmitUrl?: (url: string) => void;
   trace: TraceResult;
   onResetUrl?: () => void;
   quickUrls?: QuickTestUrl[];
@@ -122,7 +125,14 @@ function getOutcomeStyle(
   }
 }
 
-export function UrlTesterBar({ url, onUrlChange, trace, onResetUrl, quickUrls }: UrlTesterBarProps) {
+export function UrlTesterBar({
+  url,
+  onUrlChange,
+  onSubmitUrl,
+  trace,
+  onResetUrl,
+  quickUrls,
+}: UrlTesterBarProps) {
   const meta = getOutcomeStyle(trace.outcome, trace.finalStatus, trace.totalRedirects);
   const OutcomeIcon = meta.Icon;
 
@@ -137,11 +147,23 @@ export function UrlTesterBar({ url, onUrlChange, trace, onResetUrl, quickUrls }:
         ? 'MAX'
         : String(trace.finalStatus);
 
+  const handleFormSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const cleaned = url.trim();
+    if (cleaned !== url) {
+      onUrlChange(cleaned);
+    }
+    onSubmitUrl?.(cleaned || '/');
+  };
+
   return (
     <div className="flex w-full flex-col gap-2">
       <div className="flex w-full shrink-0 flex-wrap items-center gap-2">
-        {/* Monospace URL input well (high-contrast for razor-sharp readability) */}
-        <div className="lg-code-well rt-focus-glow flex min-w-0 flex-1 basis-[210px] items-center gap-2 rounded-xl border px-2.5 py-1.5 transition-[border-color,box-shadow] duration-150">
+        {/* Monospace URL input form with single Enter button */}
+        <form
+          onSubmit={handleFormSubmit}
+          className="lg-code-well rt-focus-glow flex min-w-0 flex-1 basis-[210px] items-center gap-1.5 rounded-xl border py-1 pl-2.5 pr-1 transition-[border-color,box-shadow] duration-150"
+        >
           <span className="shrink-0 rounded bg-indigo-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-[0.04em] text-indigo-700 dark:text-indigo-300">
             GET
           </span>
@@ -151,6 +173,7 @@ export function UrlTesterBar({ url, onUrlChange, trace, onResetUrl, quickUrls }:
             onChange={(e) => onUrlChange(e.target.value)}
             spellCheck={false}
             autoComplete="off"
+            enterKeyHint="go"
             aria-label="Test request URL"
             placeholder="https://myapp.com/path/to/test?query=1"
             className="w-full min-w-0 bg-transparent font-mono text-[12.5px] text-[var(--rt-text)] placeholder:text-zinc-500 focus:outline-none dark:placeholder:text-zinc-500"
@@ -161,12 +184,21 @@ export function UrlTesterBar({ url, onUrlChange, trace, onResetUrl, quickUrls }:
               onClick={onResetUrl}
               title="Reset to sample test URL"
               aria-label="Reset to sample test URL"
-              className="inline-flex h-5.5 w-5.5 shrink-0 cursor-pointer items-center justify-center rounded text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white"
+              className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white"
             >
               <RotateCcw className="h-3 w-3" />
             </button>
           )}
-        </div>
+          <button
+            type="submit"
+            title="Trace URL (Enter)"
+            aria-label="Enter URL to trace"
+            className="lg-active-lens inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-[11px] font-semibold text-indigo-700 transition-all hover:brightness-105 active:scale-[0.97] dark:text-indigo-100"
+          >
+            <CornerDownLeft className="h-3 w-3 shrink-0" />
+            <span>Enter</span>
+          </button>
+        </form>
 
         {/* Live evaluation telemetry pills */}
         <div className="flex shrink-0 items-center gap-1.5 tabular-nums">
