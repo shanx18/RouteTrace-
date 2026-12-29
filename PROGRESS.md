@@ -34,8 +34,11 @@ No auto-redeploy to `https://routetrace.cloud.run`; never touch `main`.
   - Tests: `npm test` — **13 test files passed (13), 180 tests passed (180)** (`3.07s`, including new `step4-expected.test.ts` with 7 tests)
   - Build: `npm run build` — **exit 0** (`tsc -b && vite build`, `2073` modules transformed, `8.28s`; `dist/index.html` 2.91 kB, `dist/assets/index-VSwx6m77.css` 83.06 kB, `dist/assets/index-BqxW4uw5.js` 1,359.84 kB)
 
-- [ ] **STEP 5 — Phase 1.2: One-Click Fixes with Diff Preview** — `[PENDING]`
-  - Flatten chain (`A -> B -> C` to `A -> C`), break loop, reorder shadowed rule, add trailing-slash twin, convert temporary/permanent status with explanation; always show diff before applying.
+- [x] **STEP 5 — Phase 1.2: One-Click Fixes with Diff Preview** — `[PASS]`
+  - Added [`src/engine/fixes.ts`](src/engine/fixes.ts): pure, line-aware `suggestFixes(...)` covering `flatten-chain`, `break-loop`, `hoist-shadowed`, `trailing-slash-twin`, and `toggle-status` (explicit Next.js `308`/`307` explanation note per `AGENTS.md`). Every `canApply: true` fix is re-parsed via `parseConfig` to guarantee zero new syntax errors; Vercel JSON/Next.js syntax keeps `canApply: false` with copyable snippets where comments or multi-line reordering would risk corruption. Includes `beforeTrace` / `afterTrace` simulation for every fix.
+  - Updated [`src/components/DiagnosticsPanel.tsx`](src/components/DiagnosticsPanel.tsx) & `src/App.tsx`: added `Preview fix` pills on diagnostic cards + `Quick Fixes` section (even on healthy configs) + top-level React Portal `FixPreviewModal` (`document.body`, `z-[110]`, Escape/outside-click close, pure `#FFFFFF`/`#000000` card) displaying before→after diff, simulated trace preview, `Copy Snippet`, and explicit `Apply Fix` (clears stale `#share=` hash on apply).
+  - Tests: `npm test` — **14 test files passed (14), 187 tests passed (187)** (`3.80s`, including new `step5-fixes.test.ts` with 7 tests)
+  - Build: `npm run build` — **exit 0** (`tsc -b && vite build`, `2074` modules transformed, `9.50s`; `dist/index.html` 2.91 kB, `dist/assets/index-CBBT31tn.css` 83.93 kB, `dist/assets/index-CZFQqKbk.js` 1,378.81 kB)
 
 - [ ] **STEP 6 — Phase 2: Migration Safety Score & Report** — `[PENDING]`
   - 0–100 health score, issue breakdown, plain-English summary, shareable report link, Markdown/print-friendly PDF report export.

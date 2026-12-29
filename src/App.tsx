@@ -16,6 +16,7 @@ import {
 import { parseConfig } from './engine/parsers';
 import { traceUrl } from './engine/matcher';
 import { analyzeConfig } from './engine/analyzer';
+import { suggestFixes } from './engine/fixes';
 import type { Platform } from './engine/types';
 import { DEFAULT_SAMPLE, SAMPLE_CONFIGS, type SampleConfig } from './data/samples';
 import { TopBar } from './components/TopBar';
@@ -274,6 +275,20 @@ export function App() {
   const trace = useMemo(
     () => traceUrl(hasUrl ? testUrl : '/', parseResult.rules),
     [hasUrl, testUrl, parseResult.rules],
+  );
+  const suggestedFixes = useMemo(
+    () => (hasConfig ? suggestFixes(platform, config, parseResult, diagnostics, hasUrl ? testUrl : undefined) : []),
+    [hasConfig, platform, config, parseResult, diagnostics, hasUrl, testUrl],
+  );
+
+  const handleApplyFix = useCallback(
+    (nextConfig: string, title: string) => {
+      clearStaleShareHash();
+      setConfig(nextConfig);
+      setActiveSampleId(null);
+      showToast(`Applied fix: ${title}`);
+    },
+    [clearStaleShareHash, showToast],
   );
 
   const errorCount = useMemo(
@@ -764,6 +779,8 @@ export function App() {
                     ruleCount={parseResult.rules.length}
                     hasConfig={hasConfig}
                     onLoadSample={handleLoadDefaultSample}
+                    fixes={suggestedFixes}
+                    onApplyConfig={handleApplyFix}
                   />
                 </motion.div>
               )}
