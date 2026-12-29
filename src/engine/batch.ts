@@ -10,13 +10,14 @@ export type BatchFilter =
   | 'chains'
   | 'catch-all'
   | 'passthrough'
-  | 'errors';
+  | 'errors'
+  | 'failed';
 
 export interface BatchInputRow {
   inputUrl: string;
-  /** Reserved for Step 4 Expected vs Actual migration QA assertions */
+  /** Optional expected final URL for Expected vs Actual migration QA assertions */
   expectedUrl?: string;
-  /** Reserved for Step 4 Expected vs Actual migration QA assertions */
+  /** Optional expected final HTTP status for Expected vs Actual migration QA assertions */
   expectedStatus?: number;
 }
 
@@ -24,6 +25,16 @@ export interface BatchRowResult extends BatchTestRow {
   outcome: TraceResult['outcome'];
   totalRedirects: number;
   isCatchAllMatch: boolean;
+  /** True when all provided expectations match; false on mismatch; undefined if none set */
+  passed?: boolean;
+  /** Concise human-readable mismatch strings when `passed === false` */
+  mismatches?: string[];
+}
+
+export interface BatchQaSummary {
+  passedCount: number;
+  failedCount: number;
+  evaluatedCount: number;
 }
 
 export interface BatchChunkedOptions extends BatchTestOptions {
@@ -111,21 +122,130 @@ function parseOptionalStatus(raw: string | undefined): number | undefined {
   return n;
 }
 
+function looksLikeUrlOrPath(raw: string): boolean {
+  const t = raw.trim();
+  if (!t) return false;
+  return /^(\/|https?:\/\/|\/\/)/i.test(t) || /^[a-z0-9.-]+\.[a-z]{2,}(?:\/|\?|$)/i.test(t);
+}
+
+function lineLooksCsv(line: string): boolean {
+  const trimmed = line.trim();
+  if (!trimmed || trimmed.startsWith('#')) return false;
+  const qIdx = trimmed.indexOf('?');
+  const commaIdx = trimmed.indexOf(',');
+  if (commaIdx === -1) return false;
+  // Comma appears before any query string -> CSV columns
+  if (qIdx === -1 || commaIdx < qIdx) return true;
+  // Comma is inside/after '?'; only treat as CSV when the segment after comma
+  // starts with another URL/path or a 3-digit HTTP status code
+  const afterComma = trimmed.slice(commaIdx + 1).trim();
+  return /^(\/|https?:\/\/|\/\/|\d{3}(?:,|$))/i.test(afterComma);
+}
+
+const DEFAULT_COMPARE_ORIGIN = 'https://routetrace.local';
+
+function stripHash(url: string): string {
+  const hashIdx = url.indexOf('#');
+  return hashIdx === -1 ? url : url.slice(0, hashIdx);
+}
+
+function normalizeUrlForCompare(url: string, compareAbsolute: boolean): string {
+  const trimmed = stripHash(url.trim());
+  try {
+    const parsed = trimmed.startsWith('//')
+      ? new URL(`https:${trimmed}`)
+      : /^https?:\/\//i.test(trimmed)
+        ? new URL(trimmed)
+        : new URL(trimmed.startsWith('/') ? trimmed : `/${trimmed}`, DEFAULT_COMPARE_ORIGIN);
+    if (compareAbsolute) {
+      return `${parsed.origin}${parsed.pathname}${parsed.search}`;
+    }
+    return `${parsed.pathname}${parsed.search}`;
+  } catch {
+    return trimmed;
+  }
+}
+
+export function evaluateExpectation(
+  finalUrl: string,
+  finalStatus: number,
+  expectedUrl?: string,
+  expectedStatus?: number,
+): { passed?: boolean; mismatches?: string[]; expectedFinalUrl?: string; expectedStatus?: number } {
+  const cleanExpUrl = expectedUrl?.trim() ? expectedUrl.trim() : undefined;
+  const cleanExpStatus =
+    typeof expectedStatus === 'number' && Number.isInteger(expectedStatus)
+      ? expectedStatus
+      : undefined;
+
+  if (cleanExpUrl === undefined && cleanExpStatus === undefined) {
+    return {};
+  }
+
+  const mismatches: string[] = [];
+
+  if (cleanExpUrl !== undefined) {
+    const isAbsoluteExpected = /^https?:\/\//i.test(cleanExpUrl) || cleanExpUrl.startsWith('//');
+    const normalizedExpected = normalizeUrlForCompare(cleanExpUrl, isAbsoluteExpected);
+    const normalizedActual = normalizeUrlForCompare(finalUrl, isAbsoluteExpected);
+    if (normalizedExpected !== normalizedActual) {
+      mismatches.push(`URL: expected ${cleanExpUrl}, got ${finalUrl}`);
+    }
+  }
+
+  if (cleanExpStatus !== undefined && cleanExpStatus !== finalStatus) {
+    mismatches.push(`Status: expected ${cleanExpStatus}, got ${finalStatus}`);
+  }
+
+  return {
+    passed: mismatches.length === 0,
+    ...(mismatches.length > 0 ? { mismatches } : {}),
+    ...(cleanExpUrl !== undefined ? { expectedFinalUrl: cleanExpUrl } : {}),
+    ...(cleanExpStatus !== undefined ? { expectedStatus: cleanExpStatus } : {}),
+  };
+}
+
 /**
- * Parse newline-separated URLs or CSV input (with optional header row) into
- * normalized BatchInputRow entries capped at `MAX_BATCH_ROWS`.
+ * Re-evaluate a single row's Expected vs Actual assertions inline without
+ * re-running the entire batch trace.
+ */
+export function applyRowExpectation(
+  row: BatchRowResult,
+  expectedUrl: string | undefined,
+  expectedStatus: number | undefined,
+): BatchRowResult {
+  const next: BatchRowResult = {
+    inputUrl: row.inputUrl,
+    finalUrl: row.finalUrl,
+    finalStatus: row.finalStatus,
+    hops: row.hops,
+    matchedLine: row.matchedLine,
+    resultType: row.resultType,
+    outcome: row.outcome,
+    totalRedirects: row.totalRedirects,
+    isCatchAllMatch: row.isCatchAllMatch,
+    ...(row.warning ? { warning: row.warning } : {}),
+    ...evaluateExpectation(row.finalUrl, row.finalStatus, expectedUrl, expectedStatus),
+  };
+  return next;
+}
+
+/**
+ * Parse newline-separated URLs or CSV input (with optional header row or
+ * positional `input,expected_url,expected_status`) into normalized
+ * BatchInputRow entries capped at `MAX_BATCH_ROWS`.
  */
 export function parseBatchInput(raw: string): BatchInputRow[] {
   if (typeof raw !== 'string' || !raw.trim()) return [];
 
   // Strip UTF-8 BOM if present
   const cleaned = raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw;
-  const looksCsv = cleaned.includes(',') || cleaned.includes('"');
+  const rawLines = cleaned.split(/\r\n|\n|\r/);
+  const looksCsv = cleaned.includes('"') || rawLines.some(lineLooksCsv);
 
   if (!looksCsv) {
     const rows: BatchInputRow[] = [];
-    const lines = cleaned.split(/\r\n|\n|\r/);
-    for (const line of lines) {
+    for (const line of rawLines) {
       const trimmed = line.trim();
       if (!trimmed || trimmed.startsWith('#')) continue;
       rows.push({ inputUrl: trimmed });
@@ -151,11 +271,13 @@ export function parseBatchInput(raw: string): BatchInputRow[] {
 
   if (startIdx >= records.length) return [];
 
+  let hasHeader = false;
   let urlCol = 0;
   let expectedUrlCol = -1;
   let expectedStatusCol = -1;
 
   if (isLikelyHeaderRow(records[startIdx])) {
+    hasHeader = true;
     const headers = records[startIdx].map((h) => h.trim());
     const foundUrl = headers.findIndex((h) => HEADER_URL_RE.test(h));
     if (foundUrl !== -1) urlCol = foundUrl;
@@ -173,13 +295,28 @@ export function parseBatchInput(raw: string): BatchInputRow[] {
     if (!rawUrl || rawUrl.startsWith('#')) continue;
 
     const entry: BatchInputRow = { inputUrl: rawUrl };
-    if (expectedUrlCol !== -1) {
-      const expUrl = (cols[expectedUrlCol] ?? '').trim();
-      if (expUrl) entry.expectedUrl = expUrl;
-    }
-    if (expectedStatusCol !== -1) {
-      const expStatus = parseOptionalStatus(cols[expectedStatusCol]);
-      if (expStatus !== undefined) entry.expectedStatus = expStatus;
+    if (hasHeader) {
+      if (expectedUrlCol !== -1) {
+        const expUrl = (cols[expectedUrlCol] ?? '').trim();
+        if (expUrl) entry.expectedUrl = expUrl;
+      }
+      if (expectedStatusCol !== -1) {
+        const expStatus = parseOptionalStatus(cols[expectedStatusCol]);
+        if (expStatus !== undefined) entry.expectedStatus = expStatus;
+      }
+    } else {
+      // Positional 2–3 column CSV without header: input, expected_url, expected_status
+      const col1 = (cols[1] ?? '').trim();
+      const col2 = (cols[2] ?? '').trim();
+      if (looksLikeUrlOrPath(col1)) {
+        entry.expectedUrl = col1;
+      }
+      const expStatus = parseOptionalStatus(col2);
+      if (expStatus !== undefined) {
+        entry.expectedStatus = expStatus;
+      } else if (!entry.expectedUrl && parseOptionalStatus(col1) !== undefined) {
+        entry.expectedStatus = parseOptionalStatus(col1);
+      }
     }
 
     rows.push(entry);
@@ -225,8 +362,12 @@ export function traceBatchRow(
     totalRedirects: trace.totalRedirects,
     isCatchAllMatch: trace.isCatchAllMatch,
     ...(warningParts.length > 0 ? { warning: warningParts.join(' ') } : {}),
-    ...(input.expectedUrl !== undefined ? { expectedFinalUrl: input.expectedUrl } : {}),
-    ...(input.expectedStatus !== undefined ? { expectedStatus: input.expectedStatus } : {}),
+    ...evaluateExpectation(
+      trace.finalUrl,
+      trace.finalStatus,
+      input.expectedUrl,
+      input.expectedStatus,
+    ),
   };
 
   return row;
@@ -301,6 +442,8 @@ export function filterBatchRows(
           r.finalStatus >= 400 ||
           Boolean(r.warning),
       );
+    case 'failed':
+      return rows.filter((r) => r.passed === false);
     case 'all':
     default:
       return rows;
@@ -315,6 +458,21 @@ export function getBatchFilterCounts(rows: BatchRowResult[]): Record<BatchFilter
     'catch-all': filterBatchRows(rows, 'catch-all').length,
     passthrough: filterBatchRows(rows, 'passthrough').length,
     errors: filterBatchRows(rows, 'errors').length,
+    failed: filterBatchRows(rows, 'failed').length,
+  };
+}
+
+export function getBatchQaSummary(rows: BatchRowResult[]): BatchQaSummary {
+  let passedCount = 0;
+  let failedCount = 0;
+  for (const row of rows) {
+    if (row.passed === true) passedCount++;
+    else if (row.passed === false) failedCount++;
+  }
+  return {
+    passedCount,
+    failedCount,
+    evaluatedCount: passedCount + failedCount,
   };
 }
 
@@ -336,6 +494,12 @@ export function escapeCsvCell(value: unknown): string {
   return safe;
 }
 
+function getQaResultLabel(row: BatchRowResult): 'PASS' | 'FAIL' | '' {
+  if (row.passed === true) return 'PASS';
+  if (row.passed === false) return 'FAIL';
+  return '';
+}
+
 export function exportBatchCsv(rows: BatchRowResult[]): string {
   const header = [
     'Input URL',
@@ -345,6 +509,10 @@ export function exportBatchCsv(rows: BatchRowResult[]): string {
     'Matched Line',
     'Result Type',
     'Warning',
+    'expected_url',
+    'expected_status',
+    'qa_result',
+    'diff',
   ].join(',');
 
   const lines = rows.map((row) =>
@@ -356,6 +524,10 @@ export function exportBatchCsv(rows: BatchRowResult[]): string {
       escapeCsvCell(row.matchedLine ?? ''),
       escapeCsvCell(row.resultType),
       escapeCsvCell(row.warning ?? ''),
+      escapeCsvCell(row.expectedFinalUrl ?? ''),
+      escapeCsvCell(row.expectedStatus ?? ''),
+      escapeCsvCell(getQaResultLabel(row)),
+      escapeCsvCell(row.mismatches ? row.mismatches.join('; ') : ''),
     ].join(','),
   );
 
@@ -374,6 +546,10 @@ export function exportBatchJson(rows: BatchRowResult[]): string {
     totalRedirects: row.totalRedirects,
     isCatchAllMatch: row.isCatchAllMatch,
     ...(row.warning ? { warning: row.warning } : {}),
+    expected_url: row.expectedFinalUrl ?? '',
+    expected_status: row.expectedStatus ?? null,
+    qa_result: getQaResultLabel(row),
+    diff: row.mismatches ? row.mismatches.join('; ') : '',
   }));
 
   return JSON.stringify(payload, null, 2);

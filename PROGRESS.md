@@ -28,8 +28,11 @@ No auto-redeploy to `https://routetrace.cloud.run`; never touch `main`.
   - Tests: `npm test` — **12 test files passed (12), 173 tests passed (173)** (`3.13s`, including new `step3-batch.test.ts` with 10 tests)
   - Build: `npm run build` — **exit 0** (`tsc -b && vite build`, `2073` modules transformed, `9.45s`; `dist/index.html` 2.91 kB, `dist/assets/index-B1AYoAkk.css` 82.96 kB, `dist/assets/index-CHaguqY7.js` 1,354.31 kB)
 
-- [ ] **STEP 4 — Phase 1.4: Expected vs Actual** — `[PENDING]`
-  - Per-test expected final URL/status with pass/fail migration QA assertions.
+- [x] **STEP 4 — Phase 1.4: Expected vs Actual** — `[PASS]`
+  - Upgraded [`src/engine/batch.ts`](src/engine/batch.ts): header aliases (`expected_url`/`expectedUrl`/`expected_final_url`/`expected` & `expected_status`/`expectedStatus`/`status_expected`), positional 2–3 column CSV without header, fixed plain-URL query-comma detection (`/search?tags=a,b` no longer split), shared `evaluateExpectation` + `applyRowExpectation` (strips `#hash`, compares exact `pathname+search` for relative and `origin+pathname+search` for absolute), `'failed'` filter + `getBatchQaSummary`, and formula-safe `expected_url`/`expected_status`/`qa_result`/`diff` in CSV & JSON exports
+  - Upgraded [`src/components/BatchQAPanel.tsx`](src/components/BatchQAPanel.tsx): inline editable `Expected URL` & `Code` inputs (smooth draft state, edits target full `rows` index so filtering never loses changes), `PASS`/`FAIL`/`—` badge column, mismatch diff beneath failed expectations, `Failed` filter pill with count, `X passed · Y failed` summary pill, and optional CSV format hint placeholder
+  - Tests: `npm test` — **13 test files passed (13), 180 tests passed (180)** (`3.07s`, including new `step4-expected.test.ts` with 7 tests)
+  - Build: `npm run build` — **exit 0** (`tsc -b && vite build`, `2073` modules transformed, `8.28s`; `dist/index.html` 2.91 kB, `dist/assets/index-VSwx6m77.css` 83.06 kB, `dist/assets/index-BqxW4uw5.js` 1,359.84 kB)
 
 - [ ] **STEP 5 — Phase 1.2: One-Click Fixes with Diff Preview** — `[PENDING]`
   - Flatten chain (`A -> B -> C` to `A -> C`), break loop, reorder shadowed rule, add trailing-slash twin, convert temporary/permanent status with explanation; always show diff before applying.
