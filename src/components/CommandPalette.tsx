@@ -8,6 +8,7 @@ import {
   ArrowRightLeft,
   CornerDownLeft,
   FileCheck2,
+  Globe,
   Info,
   Layers,
   ListChecks,
@@ -21,7 +22,7 @@ import {
 import type { SampleConfig } from '../data/samples';
 import type { Diagnostic, Platform } from '../engine/types';
 
-export type ActiveTab = 'trace' | 'diagnostics' | 'translator' | 'batch' | 'report';
+export type ActiveTab = 'trace' | 'diagnostics' | 'translator' | 'batch' | 'report' | 'live';
 
 export interface CommandPaletteProps {
   isOpen: boolean;
@@ -51,7 +52,7 @@ interface CommandItem {
   badge?: string;
   badgeTone?: 'rose' | 'amber' | 'emerald' | 'cyan' | 'indigo' | 'zinc';
   keywords: string;
-  icon: 'sample' | 'platform' | 'error' | 'warning' | 'info' | 'trace' | 'diagnostics' | 'translator' | 'batch' | 'report' | 'theme' | 'share';
+  icon: 'sample' | 'platform' | 'error' | 'warning' | 'info' | 'trace' | 'diagnostics' | 'translator' | 'batch' | 'report' | 'live' | 'theme' | 'share';
   run: () => void;
 }
 
@@ -94,6 +95,8 @@ function renderItemIcon(icon: CommandItem['icon']) {
       return <ListChecks className="h-3.5 w-3.5 text-[var(--text-primary)]" />;
     case 'report':
       return <FileCheck2 className="h-3.5 w-3.5 text-[var(--status-ok)]" />;
+    case 'live':
+      return <Globe className="h-3.5 w-3.5 text-[var(--status-info)]" />;
     case 'theme':
       return <SunMoon className="h-3.5 w-3.5 text-[var(--text-primary)]" />;
     case 'share':
@@ -225,6 +228,17 @@ export function CommandPalette({
         keywords: 'view tab report safety score grade pdf markdown share',
         icon: 'report',
         run: () => onSelectTab('report'),
+      },
+      {
+        id: 'tab-live',
+        group: 'Switch View',
+        title: 'Live Check',
+        subtitle: 'Compare deployed URL redirect chains vs local simulation',
+        badge: 'Live',
+        badgeTone: 'cyan',
+        keywords: 'view tab live probe check deployed server diff ssrf',
+        icon: 'live',
+        run: () => onSelectTab('live'),
       },
     ];
 

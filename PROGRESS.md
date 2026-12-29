@@ -47,8 +47,13 @@ No auto-redeploy to `https://routetrace.cloud.run`; never touch `main`.
   - Tests: `npm test` — **15 test files passed (15), 194 tests passed (194)** (`4.97s`, including new `step6-report.test.ts` with 7 tests)
   - Build: `npm run build` — **exit 0** (`tsc -b && vite build`, `2076` modules transformed, `10.98s`; `dist/index.html` 2.91 kB, `dist/assets/index-Cdv7c0sx.css` 85.59 kB, `dist/assets/index-vTzKC4Nd.js` 1,396.91 kB)
 
-- [ ] **STEP 7 — Phase 3: Live Check (Safe Server-Side Trace vs Local)** — `[PENDING]`
-  - Zero-dependency Node built-ins endpoint on `server.mjs` with SSRF protection (block private/internal/loopback/metadata IPs), strict hop/time limits, and live vs simulated diff view.
+- [x] **STEP 7 — Phase 3: Live Check (Safe Server-Side Trace vs Local)** — `[PASS]`
+  - Added zero-dependency [`probe.mjs`](probe.mjs) (`node:http`, `node:https`, `node:dns/promises`, `node:net`): `isBlockedIp` (all IPv4/IPv6 private, loopback, CGNAT, link-local, metadata, reserved, multicast, NAT64, 6to4, dotted & hex IPv4-mapped `::ffff:`), `validateProbeTarget` (per-hop scheme/port/credential/control-char-before-trim/hostname/DNS validation), pinned IP DNS lookup callback (prevents DNS rebinding), header-only `HEAD` (`GET` retry only on `405`, immediate `res.destroy()`), manual redirects (`maxHops = 10`, loop detection, `5s`/`12s` timeouts), and sliding-window `createRateLimiter` (`15` req / `60s`).
+  - Wired `POST /api/probe` into [`server.mjs`](server.mjs) (max `4 KB` body → `413`, `429` + `Retry-After`, `SECURITY_HEADERS`, `Cache-Control: no-store`, static/SPA routes untouched).
+  - Added [`src/engine/liveDiff.ts`](src/engine/liveDiff.ts) (`diffLiveVsLocal`: `http-to-https`, `www-redirect`, `trailing-slash`, `cdn-extra-hop`, `status-mismatch`, `final-url-mismatch`) + [`src/components/LiveProbePanel.tsx`](src/components/LiveProbePanel.tsx) (pure `#FFFFFF`/`#000000` UI, graceful static/offline fallback notice, side-by-side Local vs Live chains + diff badges). Wired `'live'` tab into `src/App.tsx`, `src/utils/share.ts`, and `src/components/CommandPalette.tsx`.
+  - Syntax check: `node --check server.mjs probe.mjs` — **exit 0**
+  - Tests: `npm test` — **16 test files passed (16), 203 tests passed (203)** (`4.49s`, including new `step7-probe.test.ts` with 9 tests + `probe.d.ts`)
+  - Build: `npm run build` — **exit 0** (`tsc -b && vite build`, `2078` modules transformed, `11.69s`; `dist/index.html` 2.91 kB, `dist/assets/index-B0TyHoYO.css` 86.12 kB, `dist/assets/index-CWAM2nmt.js` 1,411.05 kB)
 
 - [ ] **STEP 8 — Phase 4: Extra Formats** — `[PENDING]`
   - Apache `.htaccess`, Cloudflare Pages / Bulk Redirects, Shopify CSV, WordPress Redirection CSV on the canonical rule model with line-numbered lossy-conversion notes.

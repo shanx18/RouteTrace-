@@ -7,6 +7,7 @@ import {
   Code2,
   FileCheck2,
   GitBranch,
+  Globe,
   Layers,
   ListChecks,
   ListTree,
@@ -30,6 +31,7 @@ import { DiagnosticsPanel } from './components/DiagnosticsPanel';
 import { TranslatorView } from './components/TranslatorView';
 import { BatchQAPanel } from './components/BatchQAPanel';
 import { SafetyReportPanel } from './components/SafetyReportPanel';
+import { LiveProbePanel } from './components/LiveProbePanel';
 import { TraceWaterfall } from './components/TraceWaterfall';
 import { HopGraph } from './components/HopGraph';
 import {
@@ -631,6 +633,7 @@ export function App() {
                   { id: 'translator' as const, label: 'Translator', icon: ArrowLeftRight },
                   { id: 'batch' as const, label: 'Batch QA', icon: ListChecks },
                   { id: 'report' as const, label: 'Report', icon: FileCheck2 },
+                  { id: 'live' as const, label: 'Live Check', icon: Globe },
                 ]
               ).map((tab) => {
                 const Icon = tab.icon;
@@ -860,6 +863,22 @@ export function App() {
                     report={safetyReport}
                     onJumpToLine={handleJumpToLine}
                     onCopyShareLink={handleCopyReportShareLink}
+                  />
+                </motion.div>
+              )}
+
+              {activeTab === 'live' && (
+                <motion.div
+                  key="live"
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -3 }}
+                  transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                  className="h-full"
+                >
+                  <LiveProbePanel
+                    rules={parseResult.rules}
+                    initialUrl={hasUrl ? testUrl : ''}
                   />
                 </motion.div>
               )}

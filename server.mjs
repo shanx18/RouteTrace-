@@ -2,6 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRateLimiter, probeUrlChain } from './probe.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -9,6 +10,8 @@ const DIST_DIR = path.resolve(__dirname, 'dist');
 const INDEX_FILE = path.join(DIST_DIR, 'index.html');
 const PORT = Number.parseInt(process.env.PORT ?? '8080', 10) || 8080;
 const HOST = '0.0.0.0';
+const MAX_PROBE_BODY_BYTES = 4096;
+const probeRateLimiter = createRateLimiter({ max: 15, windowMs: 60_000 });
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -96,12 +99,82 @@ function sendFile(res, method, filePath, cacheControl) {
   });
 }
 
-const server = http.createServer((req, res) => {
-  const method = req.method ?? 'GET';
-  if (method !== 'GET' && method !== 'HEAD') {
-    sendText(res, 405, 'Method Not Allowed', { Allow: 'GET, HEAD' });
+function sendJson(res, statusCode, payload, extraHeaders = {}) {
+  const body = JSON.stringify(payload);
+  res.writeHead(statusCode, {
+    ...SECURITY_HEADERS,
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'Content-Length': Buffer.byteLength(body),
+    ...extraHeaders,
+  });
+  res.end(body);
+}
+
+function handleProbeRequest(req, res) {
+  const clientIp = req.socket?.remoteAddress || 'unknown';
+  const rate = probeRateLimiter.check(clientIp);
+  if (!rate.allowed) {
+    sendJson(
+      res,
+      429,
+      { error: 'Rate limit exceeded. Try again shortly.' },
+      { 'Retry-After': String(rate.retryAfterSeconds) },
+    );
     return;
   }
+
+  let totalBytes = 0;
+  let aborted = false;
+  const chunks = [];
+
+  req.on('data', (chunk) => {
+    if (aborted) return;
+    totalBytes += chunk.length;
+    if (totalBytes > MAX_PROBE_BODY_BYTES) {
+      aborted = true;
+      sendJson(res, 413, { error: 'Request body too large (max 4 KB).' });
+      req.destroy();
+      return;
+    }
+    chunks.push(chunk);
+  });
+
+  req.on('end', async () => {
+    if (aborted) return;
+    let parsedBody;
+    try {
+      const raw = Buffer.concat(chunks).toString('utf8');
+      parsedBody = JSON.parse(raw);
+    } catch {
+      sendJson(res, 400, { error: 'Invalid JSON request body.' });
+      return;
+    }
+
+    const targetUrl = parsedBody && typeof parsedBody.url === 'string' ? parsedBody.url : '';
+    if (!targetUrl.trim()) {
+      sendJson(res, 400, { error: 'Missing required "url" string field.' });
+      return;
+    }
+
+    try {
+      const result = await probeUrlChain(targetUrl);
+      const status = result.error && result.hops.length === 0 ? 400 : 200;
+      sendJson(res, status, result);
+    } catch {
+      sendJson(res, 502, { error: 'Live probe failed unexpectedly.' });
+    }
+  });
+
+  req.on('error', () => {
+    if (!res.headersSent) {
+      sendJson(res, 400, { error: 'Failed to read request body.' });
+    }
+  });
+}
+
+const server = http.createServer((req, res) => {
+  const method = req.method ?? 'GET';
 
   let pathname;
   try {
@@ -110,6 +183,20 @@ const server = http.createServer((req, res) => {
     pathname = decodeURIComponent(parsed.pathname);
   } catch {
     sendText(res, 400, 'Bad Request');
+    return;
+  }
+
+  if (pathname === '/api/probe') {
+    if (method !== 'POST') {
+      sendJson(res, 405, { error: 'Method Not Allowed' }, { Allow: 'POST' });
+      return;
+    }
+    handleProbeRequest(req, res);
+    return;
+  }
+
+  if (method !== 'GET' && method !== 'HEAD') {
+    sendText(res, 405, 'Method Not Allowed', { Allow: 'GET, HEAD' });
     return;
   }
 
