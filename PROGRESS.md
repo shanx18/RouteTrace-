@@ -40,8 +40,12 @@ No auto-redeploy to `https://routetrace.cloud.run`; never touch `main`.
   - Tests: `npm test` — **14 test files passed (14), 187 tests passed (187)** (`3.80s`, including new `step5-fixes.test.ts` with 7 tests)
   - Build: `npm run build` — **exit 0** (`tsc -b && vite build`, `2074` modules transformed, `9.50s`; `dist/index.html` 2.91 kB, `dist/assets/index-CBBT31tn.css` 83.93 kB, `dist/assets/index-CZFQqKbk.js` 1,378.81 kB)
 
-- [ ] **STEP 6 — Phase 2: Migration Safety Score & Report** — `[PENDING]`
-  - 0–100 health score, issue breakdown, plain-English summary, shareable report link, Markdown/print-friendly PDF report export.
+- [x] **STEP 6 — Phase 2: Migration Safety Score & Report** — `[PASS]`
+  - Added [`src/engine/report.ts`](src/engine/report.ts): transparent `0–100` `buildSafetyReport(...)` with capped deductions (`infinite-loop`, `open-redirect`, `duplicate-rule`, `shadowed-rule`, `parse-error`/regex/invalid-status, `redirect-chain`, `catch-all-risk`/soft-404, `status-code-risk`), exact `A`–`F` grade, counts breakdown, plain-English client summary, line-numbered findings, and sanitized `exportReportMarkdown(...)` (escapes `<`, `>`, backticks, pipes).
+  - Added [`src/components/SafetyReportPanel.tsx`](src/components/SafetyReportPanel.tsx): pure `#FFFFFF`/`#000000` flat hairline UI, semantic score ring/grade badge, visible `Point Deductions` table (`100 - sum = score`), clickable `Line X` finding rows, `Copy Share Link` (persists `tab: 'report'`), `Download Markdown`, `Print / Save PDF` (`@media print` in `src/index.css` prints only `[data-safety-report-printable]` on clean white), and honest empty state when `ruleCount === 0`.
+  - Wired `'report'` tab into `src/App.tsx`, `src/utils/share.ts` (`ShareableTab` + `isValidTab`), and `src/components/CommandPalette.tsx`.
+  - Tests: `npm test` — **15 test files passed (15), 194 tests passed (194)** (`4.97s`, including new `step6-report.test.ts` with 7 tests)
+  - Build: `npm run build` — **exit 0** (`tsc -b && vite build`, `2076` modules transformed, `10.98s`; `dist/index.html` 2.91 kB, `dist/assets/index-Cdv7c0sx.css` 85.59 kB, `dist/assets/index-vTzKC4Nd.js` 1,396.91 kB)
 
 - [ ] **STEP 7 — Phase 3: Live Check (Safe Server-Side Trace vs Local)** — `[PENDING]`
   - Zero-dependency Node built-ins endpoint on `server.mjs` with SSRF protection (block private/internal/loopback/metadata IPs), strict hop/time limits, and live vs simulated diff view.

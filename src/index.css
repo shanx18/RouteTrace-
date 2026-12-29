@@ -429,3 +429,41 @@
 .react-flow__edge-path {
   stroke-linecap: round;
 }
+
+/* Clean PDF printing for Migration Safety Report (zero editor/navbar chrome) */
+@media print {
+  html,
+  body,
+  #root {
+    background: #ffffff !important;
+    color: #000000 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  [data-safety-report-printable],
+  [data-safety-report-printable] * {
+    visibility: visible !important;
+    color: #000000 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  [data-safety-report-printable] {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    padding: 20px !important;
+    background: #ffffff !important;
+  }
+
+  .rt-print-hide,
+  [data-safety-report-printable] .rt-print-hide {
+    display: none !important;
+    visibility: hidden !important;
+  }
+}

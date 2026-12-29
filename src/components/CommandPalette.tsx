@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   ArrowRightLeft,
   CornerDownLeft,
+  FileCheck2,
   Info,
   Layers,
   ListChecks,
@@ -20,7 +21,7 @@ import {
 import type { SampleConfig } from '../data/samples';
 import type { Diagnostic, Platform } from '../engine/types';
 
-export type ActiveTab = 'trace' | 'diagnostics' | 'translator' | 'batch';
+export type ActiveTab = 'trace' | 'diagnostics' | 'translator' | 'batch' | 'report';
 
 export interface CommandPaletteProps {
   isOpen: boolean;
@@ -50,7 +51,7 @@ interface CommandItem {
   badge?: string;
   badgeTone?: 'rose' | 'amber' | 'emerald' | 'cyan' | 'indigo' | 'zinc';
   keywords: string;
-  icon: 'sample' | 'platform' | 'error' | 'warning' | 'info' | 'trace' | 'diagnostics' | 'translator' | 'batch' | 'theme' | 'share';
+  icon: 'sample' | 'platform' | 'error' | 'warning' | 'info' | 'trace' | 'diagnostics' | 'translator' | 'batch' | 'report' | 'theme' | 'share';
   run: () => void;
 }
 
@@ -91,6 +92,8 @@ function renderItemIcon(icon: CommandItem['icon']) {
       return <ArrowRightLeft className="h-3.5 w-3.5 text-[var(--status-info)]" />;
     case 'batch':
       return <ListChecks className="h-3.5 w-3.5 text-[var(--text-primary)]" />;
+    case 'report':
+      return <FileCheck2 className="h-3.5 w-3.5 text-[var(--status-ok)]" />;
     case 'theme':
       return <SunMoon className="h-3.5 w-3.5 text-[var(--text-primary)]" />;
     case 'share':
@@ -211,6 +214,17 @@ export function CommandPalette({
         keywords: 'view tab batch qa csv bulk urls export',
         icon: 'batch',
         run: () => onSelectTab('batch'),
+      },
+      {
+        id: 'tab-report',
+        group: 'Switch View',
+        title: 'Migration Safety Report',
+        subtitle: 'View 0–100 health score, deductions, Markdown & PDF export',
+        badge: 'Score',
+        badgeTone: 'emerald',
+        keywords: 'view tab report safety score grade pdf markdown share',
+        icon: 'report',
+        run: () => onSelectTab('report'),
       },
     ];
 

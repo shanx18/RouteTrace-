@@ -5,6 +5,7 @@ import {
   ArrowLeftRight,
   Check,
   Code2,
+  FileCheck2,
   GitBranch,
   Layers,
   ListChecks,
@@ -17,6 +18,7 @@ import { parseConfig } from './engine/parsers';
 import { traceUrl } from './engine/matcher';
 import { analyzeConfig } from './engine/analyzer';
 import { suggestFixes } from './engine/fixes';
+import { buildSafetyReport } from './engine/report';
 import type { Platform } from './engine/types';
 import { DEFAULT_SAMPLE, SAMPLE_CONFIGS, type SampleConfig } from './data/samples';
 import { TopBar } from './components/TopBar';
@@ -27,6 +29,7 @@ import { ConfigEditor } from './components/ConfigEditor';
 import { DiagnosticsPanel } from './components/DiagnosticsPanel';
 import { TranslatorView } from './components/TranslatorView';
 import { BatchQAPanel } from './components/BatchQAPanel';
+import { SafetyReportPanel } from './components/SafetyReportPanel';
 import { TraceWaterfall } from './components/TraceWaterfall';
 import { HopGraph } from './components/HopGraph';
 import {
@@ -280,6 +283,28 @@ export function App() {
     () => (hasConfig ? suggestFixes(platform, config, parseResult, diagnostics, hasUrl ? testUrl : undefined) : []),
     [hasConfig, platform, config, parseResult, diagnostics, hasUrl, testUrl],
   );
+  const safetyReport = useMemo(
+    () => buildSafetyReport(platform, parseResult, diagnostics),
+    [platform, parseResult, diagnostics],
+  );
+
+  const handleCopyReportShareLink = useCallback(async () => {
+    const encoded = encodeShareState({
+      platform,
+      config,
+      url: testUrl,
+      tab: 'report',
+      translatorTarget,
+    });
+    const shareUrl = `${window.location.origin}${window.location.pathname}#share=${encoded}`;
+    window.history.replaceState(null, '', `#share=${encoded}`);
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast('Report share link copied');
+    } catch {
+      showToast('Report share link updated');
+    }
+  }, [platform, config, testUrl, translatorTarget, showToast]);
 
   const handleApplyFix = useCallback(
     (nextConfig: string, title: string) => {
@@ -605,6 +630,7 @@ export function App() {
                   { id: 'diagnostics' as const, label: 'Diagnostics', icon: ShieldAlert },
                   { id: 'translator' as const, label: 'Translator', icon: ArrowLeftRight },
                   { id: 'batch' as const, label: 'Batch QA', icon: ListChecks },
+                  { id: 'report' as const, label: 'Report', icon: FileCheck2 },
                 ]
               ).map((tab) => {
                 const Icon = tab.icon;
@@ -817,6 +843,23 @@ export function App() {
                   <BatchQAPanel
                     rules={parseResult.rules}
                     onJumpToLine={handleJumpToLine}
+                  />
+                </motion.div>
+              )}
+
+              {activeTab === 'report' && (
+                <motion.div
+                  key="report"
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -3 }}
+                  transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                  className="h-full"
+                >
+                  <SafetyReportPanel
+                    report={safetyReport}
+                    onJumpToLine={handleJumpToLine}
+                    onCopyShareLink={handleCopyReportShareLink}
                   />
                 </motion.div>
               )}
