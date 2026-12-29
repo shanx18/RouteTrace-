@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
-import { motion } from 'framer-motion';
+import { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertOctagon,
   ArrowRight,
   ArrowUpRight,
   CheckCircle2,
+  ChevronDown,
   Code2,
   CornerDownRight,
   ExternalLink,
@@ -15,7 +16,13 @@ import {
   Sparkles,
   Zap,
 } from 'lucide-react';
-import type { TraceHop, TraceResult } from '../engine/types';
+import type {
+  NearMatchEntry,
+  NearMatchReason,
+  TraceHop,
+  TraceResult,
+  TraceResultType,
+} from '../engine/types';
 
 export interface TraceWaterfallProps {
   trace: TraceResult;
@@ -75,7 +82,7 @@ const TONE_DOT: Record<HopTone, string> = {
   rose: 'bg-[var(--status-err)] ring-[var(--status-err-bg)]',
   cyan: 'bg-[var(--status-info)] ring-[var(--status-info-bg)]',
   indigo: 'bg-[var(--brand-primary)] ring-[var(--brand-primary-tint)]',
-  zinc: 'bg-zinc-400 ring-zinc-100 dark:bg-zinc-500 dark:ring-zinc-900',
+  zinc: 'bg-[var(--text-muted)] ring-[var(--bg-subtle)]',
 };
 
 const TONE_BADGE: Record<HopTone, string> = {
@@ -134,7 +141,7 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
     trace.hops.some((h) => h.kind === 'rewrite');
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-w-0 max-w-full flex-col gap-4">
       {/* Top Outcome Summary Banner */}
       <OutcomeBanner
         trace={trace}
@@ -143,14 +150,26 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
         onJumpToLine={onJumpToLine}
       />
 
+      {/* Input Warnings (scheme-less URL normalized / #hash fragment ignored) */}
+      {trace.warnings.length > 0 && (
+        <div className="flex min-w-0 max-w-full flex-col gap-1.5 rounded-xl border border-[var(--status-warn)]/30 bg-[var(--status-warn-bg)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--status-warn)]">
+          {trace.warnings.map((w, idx) => (
+            <div key={idx} className="flex min-w-0 items-start gap-2">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{w}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Waterfall Steps Timeline */}
       {trace.hops.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#e4e4e7] bg-white px-6 py-10 text-center dark:border-[#27272A] dark:bg-black">
-          <GitCommitHorizontal className="mb-2 h-6 w-6 text-zinc-400 dark:text-zinc-500" />
-          <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-6 py-10 text-center">
+          <GitCommitHorizontal className="mb-2 h-6 w-6 text-[var(--text-muted)]" />
+          <p className="text-sm font-medium text-[var(--text-primary)]">
             No routing hops evaluated
           </p>
-          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+          <p className="mt-1 text-xs text-[var(--text-secondary)]">
             Enter a request URL above to trace it through your routing rules.
           </p>
         </div>
@@ -183,7 +202,7 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
                   {/* Top connector segment */}
                   <div
                     className={`h-5 w-px ${
-                      index === 0 ? 'bg-transparent' : 'bg-zinc-200 dark:bg-[#27272A]'
+                      index === 0 ? 'bg-transparent' : 'bg-[var(--border-hairline)]'
                     }`}
                   />
                   {/* Step dot */}
@@ -202,7 +221,7 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
 
                 {/* Hop Card */}
                 <div
-                  className={`group mb-3 flex-1 overflow-hidden rounded-xl border border-[var(--border-hairline)] border-l-[3px] bg-[var(--bg-elevated)] p-3.5 transition-colors hover:border-[var(--border-strong)] ${TONE_CARD_ACCENT[tone]} ${
+                  className={`group mb-3 min-w-0 flex-1 overflow-hidden rounded-2xl border border-[var(--border-hairline)] border-l-[3px] bg-[var(--bg-canvas)] p-3.5 transition-colors hover:border-[var(--border-strong)] ${TONE_CARD_ACCENT[tone]} ${
                     isLast ? 'mb-0' : ''
                   }`}
                 >
@@ -211,12 +230,12 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
                     <div className="flex flex-wrap items-center gap-1.5">
                       {/* Step badge */}
                       <span
-                        className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase ${
+                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase ${
                           hop.kind === 'loop-detected' || hop.kind === 'max-hops'
-                            ? 'border-rose-500/35 bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                            ? 'border-[var(--status-err)]/30 bg-[var(--status-err-bg)] text-[var(--status-err)]'
                             : stepLabel === 'FINAL'
-                              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                              : 'border-zinc-200 bg-zinc-100 text-zinc-600 dark:border-[#27272A] dark:bg-zinc-900 dark:text-zinc-400'
+                              ? 'border-[var(--status-ok)]/25 bg-[var(--status-ok-bg)] text-[var(--status-ok)]'
+                              : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
                         }`}
                       >
                         {hop.kind === 'loop-detected' && <Repeat className="h-2.5 w-2.5" />}
@@ -227,7 +246,7 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
 
                       {/* Status code pill */}
                       <span
-                        className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold tracking-tight ${TONE_BADGE[tone]}`}
+                        className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold tracking-tight ${TONE_BADGE[tone]}`}
                       >
                         {statusLabel}
                       </span>
@@ -236,7 +255,7 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
                       {hop.matchedRule?.force && (
                         <span
                           title="Force flag overrides existing static files"
-                          className="inline-flex items-center gap-0.5 rounded-md border border-indigo-500/25 bg-indigo-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-indigo-700 dark:text-indigo-300"
+                          className="inline-flex items-center gap-0.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--text-primary)]"
                         >
                           <Zap className="h-2.5 w-2.5" />
                           force
@@ -245,7 +264,7 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
 
                       {/* Query preserved badge */}
                       {hop.queryPreserved && (
-                        <span className="inline-flex items-center rounded-md border border-cyan-500/25 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-cyan-700 dark:text-cyan-300">
+                        <span className="inline-flex items-center rounded-full border border-[var(--status-info)]/25 bg-[var(--status-info-bg)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--status-info)]">
                           ?query preserved
                         </span>
                       )}
@@ -256,7 +275,7 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
                       <button
                         type="button"
                         onClick={() => onJumpToLine(hop.matchedRule!.line)}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 font-mono text-[11px] font-medium text-zinc-700 transition-all hover:border-indigo-500/40 hover:bg-indigo-500/10 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 dark:border-[#27272A] dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-indigo-500/45 dark:hover:bg-[rgba(99,102,241,0.12)] dark:hover:text-indigo-300"
+                        className="rt-btn-secondary inline-flex h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 font-mono text-[11px] font-medium tabular-nums"
                         title={`Jump to line ${hop.matchedRule.line} in config editor`}
                       >
                         <Code2 className="h-3 w-3 opacity-70" />
@@ -264,16 +283,16 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
                         <ArrowUpRight className="h-3 w-3 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                       </button>
                     ) : (
-                      <span className="inline-flex items-center rounded-md border border-zinc-200/80 bg-zinc-50 px-2 py-0.5 font-mono text-[10px] text-zinc-500 dark:border-[#27272A] dark:bg-zinc-900/60 dark:text-zinc-500">
+                      <span className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)]">
                         {hop.kind === 'passthrough' ? 'No rule matched' : 'System'}
                       </span>
                     )}
                   </div>
 
                   {/* URL Transition Row */}
-                  <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-[#e4e4e7] bg-white px-2.5 py-2 font-mono text-xs dark:border-[#27272A] dark:bg-black">
+                  <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-2 font-mono text-xs">
                     <span
-                      className="break-all text-zinc-700 dark:text-zinc-200"
+                      className="break-all text-[var(--text-primary)]"
                       title={hop.inputUrl}
                     >
                       {hop.inputUrl}
@@ -284,30 +303,30 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
                         <ArrowRight
                           className={`h-3.5 w-3.5 shrink-0 ${
                             tone === 'rose'
-                              ? 'text-rose-500'
+                              ? 'text-[var(--status-err)]'
                               : tone === 'amber'
-                                ? 'text-amber-500'
+                                ? 'text-[var(--status-warn)]'
                                 : tone === 'cyan'
-                                  ? 'text-cyan-500'
-                                  : 'text-emerald-500'
+                                  ? 'text-[var(--status-info)]'
+                                  : 'text-[var(--status-ok)]'
                           }`}
                         />
                         <span
                           className={`break-all font-medium ${
                             tone === 'rose'
-                              ? 'text-rose-700 dark:text-rose-300'
+                              ? 'text-[var(--status-err)]'
                               : tone === 'amber'
-                                ? 'text-amber-700 dark:text-amber-300'
+                                ? 'text-[var(--status-warn)]'
                                 : tone === 'cyan'
-                                  ? 'text-cyan-700 dark:text-cyan-300'
-                                  : 'text-emerald-700 dark:text-emerald-300'
+                                  ? 'text-[var(--status-info)]'
+                                  : 'text-[var(--status-ok)]'
                           }`}
                           title={hop.outputUrl}
                         >
                           {hop.outputUrl}
                         </span>
                         {hopExternalHost && (
-                          <span className="inline-flex items-center gap-1 rounded border border-cyan-500/25 bg-cyan-500/10 px-1.5 py-0.5 text-[10px] font-medium text-cyan-700 dark:text-cyan-300">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[var(--status-info)]/25 bg-[var(--status-info-bg)] px-2 py-0.5 text-[10px] font-medium text-[var(--status-info)]">
                             <ExternalLink className="h-2.5 w-2.5" />
                             {hopExternalHost}
                           </span>
@@ -316,7 +335,7 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
                     )}
 
                     {isSameUrl && hop.kind === 'passthrough' && (
-                      <span className="ml-auto inline-flex items-center gap-1 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                      <span className="ml-auto inline-flex items-center gap-1 text-[10px] font-medium text-[var(--status-ok)]">
                         <CheckCircle2 className="h-3 w-3" />
                         unchanged
                       </span>
@@ -333,9 +352,9 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
                       : rawTrimmed;
                     return (
                       <div className="mt-2 flex items-start gap-2 text-[11px]">
-                        <CornerDownRight className="mt-0.5 h-3 w-3 shrink-0 text-zinc-400 dark:text-zinc-500" />
+                        <CornerDownRight className="mt-0.5 h-3 w-3 shrink-0 text-[var(--text-muted)]" />
                         <code
-                          className="block flex-1 overflow-x-auto whitespace-pre rounded-md border border-[#e4e4e7] bg-white px-2 py-1 font-mono text-[11px] leading-relaxed text-zinc-800 dark:border-[#27272A] dark:bg-black dark:text-zinc-200"
+                          className="block flex-1 overflow-x-auto whitespace-pre rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 font-mono text-[11px] leading-relaxed text-[var(--text-primary)]"
                           title={displaySnippet}
                         >
                           {displaySnippet}
@@ -347,15 +366,15 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
                   {/* Captured URL Parameters */}
                   {paramEntries.length > 0 && (
                     <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-500">
+                      <span className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                         Params
                       </span>
                       {paramEntries.map(([key, value]) => (
                         <span
                           key={key}
-                          className="inline-flex items-center gap-1 rounded-full border border-cyan-500/25 bg-cyan-500/10 px-2 py-0.5 font-mono text-[11px] text-cyan-700 dark:border-cyan-500/30 dark:bg-cyan-500/10 dark:text-cyan-300"
+                          className="inline-flex items-center gap-1 rounded-full border border-[var(--status-info)]/25 bg-[var(--status-info-bg)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--status-info)]"
                         >
-                          <span className="font-semibold text-cyan-600 dark:text-cyan-400">
+                          <span className="font-semibold">
                             {key}
                           </span>
                           <span className="opacity-50">=</span>
@@ -370,7 +389,7 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
                   {/* Optional Note Callout */}
                   {hop.note && (
                     <div
-                      className={`mt-2.5 flex items-start gap-2 rounded-lg border px-2.5 py-1.5 text-xs leading-relaxed ${TONE_NOTE[tone]}`}
+                      className={`mt-2.5 flex items-start gap-2 rounded-xl border px-3 py-2 text-xs leading-relaxed ${TONE_NOTE[tone]}`}
                     >
                       {tone === 'rose' ? (
                         <AlertOctagon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -390,9 +409,28 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
           })}
         </div>
       )}
+
+      {/* Collapsible "Why this URL went here" section */}
+      <WhyWentHereSection
+        trace={trace}
+        traceKey={animationKey}
+        onJumpToLine={onJumpToLine}
+      />
     </div>
   );
 }
+
+function formatHopBreakdown(
+  trace: Pick<TraceResult, 'totalRedirects' | 'totalRewrites' | 'totalSteps'>,
+): string {
+  const redirectLabel = trace.totalRedirects === 1 ? 'redirect' : 'redirects';
+  const rewriteLabel = trace.totalRewrites === 1 ? 'rewrite' : 'rewrites';
+  const stepLabel = trace.totalSteps === 1 ? 'step' : 'steps';
+  return `${trace.totalRedirects} ${redirectLabel} + ${trace.totalRewrites} ${rewriteLabel} = ${trace.totalSteps} ${stepLabel}`;
+}
+
+const HOP_BREAKDOWN_PILL_CLASS =
+  'min-w-0 max-w-full rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10px] font-medium leading-snug text-[var(--text-secondary)] [overflow-wrap:anywhere]';
 
 interface OutcomeBannerProps {
   trace: TraceResult;
@@ -409,36 +447,39 @@ function OutcomeBanner({
 }: OutcomeBannerProps) {
   if (trace.outcome === 'loop') {
     return (
-      <div className="rounded-xl border border-rose-500/50 bg-white p-3.5 dark:border-rose-500/55 dark:bg-black">
+      <div className="min-w-0 max-w-full rounded-2xl border border-[var(--status-err)]/40 bg-[var(--bg-canvas)] p-3.5">
         <div className="flex flex-nowrap items-start justify-between gap-2.5">
           <div className="flex min-w-0 flex-1 items-start gap-2.5">
-            <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-rose-500/35 bg-rose-500/12 text-rose-700 dark:text-rose-400">
+            <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--status-err)]/30 bg-[var(--status-err-bg)] text-[var(--status-err)]">
               <AlertOctagon className="h-4 w-4" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <h3 className="text-sm font-semibold tracking-tight text-rose-900 dark:text-rose-200">
+                <h3 className="text-sm font-semibold tracking-tight text-[var(--status-err)]">
                   Infinite Redirect Loop
                 </h3>
-                <span className="rounded-md border border-rose-500/35 bg-rose-500/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-800 dark:text-rose-300">
+                <span className="rounded-full border border-[var(--status-err)]/30 bg-[var(--status-err-bg)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--status-err)]">
                   ERR_TOO_MANY_REDIRECTS
                 </span>
+                <span data-hop-breakdown className={HOP_BREAKDOWN_PILL_CLASS}>
+                  {formatHopBreakdown(trace)}
+                </span>
               </div>
-              <p className="mt-1 text-xs leading-relaxed text-zinc-800 dark:text-zinc-300">
+              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
                 Request cycles back to{' '}
-                <code className="rounded bg-rose-500/12 px-1 py-0.5 font-mono text-[11px] font-medium text-rose-900 dark:text-rose-200">
+                <code className="rounded-md bg-[var(--status-err-bg)] px-1 py-0.5 font-mono text-[11px] font-medium text-[var(--status-err)]">
                   {trace.loopStartStep === 0
                     ? 'initial URL'
                     : `hop ${trace.loopStartStep}`}
                 </code>{' '}
-                after {trace.totalRedirects}{' '}
-                {trace.totalRedirects === 1 ? 'redirect' : 'redirects'}. Browsers will abort
+                after {trace.totalSteps}{' '}
+                {trace.totalSteps === 1 ? 'step' : 'steps'}. Browsers will abort
                 this request.
               </p>
 
               {trace.loopLines.length > 0 && (
                 <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-medium text-rose-800 dark:text-rose-300">
+                  <span className="text-[11px] font-medium text-[var(--status-err)]">
                     Loop lines:
                   </span>
                   {trace.loopLines.map((line) => (
@@ -446,7 +487,7 @@ function OutcomeBanner({
                       key={line}
                       type="button"
                       onClick={() => onJumpToLine(line)}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-rose-500/40 bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-rose-800 transition-colors hover:bg-rose-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/50 dark:bg-black dark:text-rose-300 dark:hover:bg-rose-500 dark:hover:text-white"
+                      className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-[var(--status-err)]/35 bg-[var(--bg-canvas)] px-2.5 font-mono text-[11px] font-semibold tabular-nums text-[var(--status-err)] transition-all duration-150 hover:bg-[var(--status-err)] hover:text-white active:scale-[0.98]"
                     >
                       Line {line}
                       <ArrowUpRight className="h-3 w-3" />
@@ -457,7 +498,7 @@ function OutcomeBanner({
             </div>
           </div>
 
-          <span className="shrink-0 self-start whitespace-nowrap rounded-md border border-rose-500/30 bg-rose-500/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-rose-900 dark:text-rose-200">
+          <span className="shrink-0 self-start whitespace-nowrap rounded-full border border-[var(--status-err)]/25 bg-[var(--status-err-bg)] px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--status-err)]">
             {trace.durationMs.toFixed(2)}ms
           </span>
         </div>
@@ -467,28 +508,32 @@ function OutcomeBanner({
 
   if (trace.outcome === 'max-hops') {
     return (
-      <div className="rounded-xl border border-rose-500/50 bg-white p-3.5 dark:border-rose-500/55 dark:bg-black">
+      <div className="min-w-0 max-w-full rounded-2xl border border-[var(--status-err)]/40 bg-[var(--bg-canvas)] p-3.5">
         <div className="flex flex-nowrap items-start justify-between gap-2.5">
           <div className="flex min-w-0 flex-1 items-start gap-2.5">
-            <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-rose-500/35 bg-rose-500/12 text-rose-700 dark:text-rose-400">
+            <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--status-err)]/30 bg-[var(--status-err-bg)] text-[var(--status-err)]">
               <AlertOctagon className="h-4 w-4" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <h3 className="text-sm font-semibold tracking-tight text-rose-900 dark:text-rose-200">
+                <h3 className="text-sm font-semibold tracking-tight text-[var(--status-err)]">
                   Max Redirect Hops Exceeded
                 </h3>
-                <span className="rounded-md border border-rose-500/35 bg-rose-500/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-800 dark:text-rose-300">
+                <span className="rounded-full border border-[var(--status-err)]/30 bg-[var(--status-err-bg)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--status-err)]">
                   ERR_TOO_MANY_REDIRECTS
                 </span>
+                <span data-hop-breakdown className={HOP_BREAKDOWN_PILL_CLASS}>
+                  {formatHopBreakdown(trace)}
+                </span>
               </div>
-              <p className="mt-1 text-xs text-zinc-800 dark:text-zinc-300">
-                Trace stopped after {trace.totalRedirects} hops without reaching a terminal
+              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                Trace stopped after {trace.totalSteps}{' '}
+                {trace.totalSteps === 1 ? 'step' : 'steps'} without reaching a terminal
                 response.
               </p>
             </div>
           </div>
-          <span className="shrink-0 self-start whitespace-nowrap rounded-md border border-rose-500/30 bg-rose-500/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-rose-900 dark:text-rose-200">
+          <span className="shrink-0 self-start whitespace-nowrap rounded-full border border-[var(--status-err)]/25 bg-[var(--status-err-bg)] px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--status-err)]">
             {trace.durationMs.toFixed(2)}ms
           </span>
         </div>
@@ -498,37 +543,40 @@ function OutcomeBanner({
 
   if (trace.outcome === 'external-redirect') {
     return (
-      <div className="rounded-xl border border-amber-500/45 bg-white p-3.5 dark:border-amber-500/45 dark:bg-black">
+      <div className="min-w-0 max-w-full rounded-2xl border border-[var(--status-warn)]/40 bg-[var(--bg-canvas)] p-3.5">
         <div className="flex flex-nowrap items-start justify-between gap-2.5">
           <div className="flex min-w-0 flex-1 items-start gap-2.5">
-            <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-cyan-500/30 bg-cyan-500/12 text-cyan-800 dark:text-cyan-300">
+            <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--status-info)]/30 bg-[var(--status-info-bg)] text-[var(--status-info)]">
               <ExternalLink className="h-4 w-4" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <h3 className="text-sm font-semibold tracking-tight text-amber-900 dark:text-amber-200">
+                <h3 className="text-sm font-semibold tracking-tight text-[var(--status-warn)]">
                   External Redirect
                 </h3>
-                <span className="rounded-md border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-900 dark:text-amber-300">
+                <span className="rounded-full border border-[var(--status-warn)]/30 bg-[var(--status-warn-bg)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--status-warn)]">
                   HTTP {trace.finalStatus}
                 </span>
                 {externalHost && (
-                  <span className="inline-flex items-center gap-1 rounded-md border border-cyan-500/30 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-cyan-800 dark:text-cyan-300">
+                  <span className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full border border-[var(--status-info)]/30 bg-[var(--status-info-bg)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--status-info)] [overflow-wrap:anywhere]">
                     {externalHost}
                   </span>
                 )}
+                <span data-hop-breakdown className={HOP_BREAKDOWN_PILL_CLASS}>
+                  {formatHopBreakdown(trace)}
+                </span>
               </div>
-              <p className="mt-1 text-xs text-zinc-800 dark:text-zinc-300">
-                Leaves the current origin after {trace.totalRedirects}{' '}
-                {trace.totalRedirects === 1 ? 'hop' : 'hops'}. Tracing stops at the external
+              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                Leaves the current origin after {trace.totalSteps}{' '}
+                {trace.totalSteps === 1 ? 'step' : 'steps'}. Tracing stops at the external
                 boundary:{' '}
-                <code className="break-all rounded bg-cyan-500/10 px-1 py-0.5 font-mono text-[11px] text-cyan-900 dark:text-cyan-200">
+                <code className="break-all rounded-md bg-[var(--status-info-bg)] px-1 py-0.5 font-mono text-[11px] text-[var(--status-info)]">
                   {trace.finalUrl}
                 </code>
               </p>
             </div>
           </div>
-          <span className="shrink-0 self-start whitespace-nowrap rounded-md border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-amber-900 dark:text-amber-200">
+          <span className="shrink-0 self-start whitespace-nowrap rounded-full border border-[var(--status-warn)]/25 bg-[var(--status-warn-bg)] px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--status-warn)]">
             {trace.durationMs.toFixed(2)}ms
           </span>
         </div>
@@ -540,22 +588,22 @@ function OutcomeBanner({
     const isErrorStatus = trace.finalStatus >= 400;
     const isRedirectFinal = trace.finalStatus >= 300 && trace.finalStatus < 400;
     const bannerClass = isErrorStatus
-      ? 'border-rose-500/50 bg-white dark:border-rose-500/55 dark:bg-black'
+      ? 'border-[var(--status-err)]/40 bg-[var(--bg-canvas)]'
       : isRedirectFinal
-        ? 'border-amber-500/45 bg-white dark:border-amber-500/45 dark:bg-black'
-        : 'border-emerald-500/45 bg-white dark:border-emerald-500/45 dark:bg-black';
+        ? 'border-[var(--status-warn)]/40 bg-[var(--bg-canvas)]'
+        : 'border-[var(--status-ok)]/35 bg-[var(--bg-canvas)]';
     const iconClass = isErrorStatus
-      ? 'border-rose-500/35 bg-rose-500/12 text-rose-700 dark:text-rose-400'
+      ? 'border-[var(--status-err)]/30 bg-[var(--status-err-bg)] text-[var(--status-err)]'
       : isRedirectFinal
-        ? 'border-amber-500/35 bg-amber-500/12 text-amber-700 dark:text-amber-300'
-        : 'border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-400';
+        ? 'border-[var(--status-warn)]/30 bg-[var(--status-warn-bg)] text-[var(--status-warn)]'
+        : 'border-[var(--status-ok)]/30 bg-[var(--status-ok-bg)] text-[var(--status-ok)]';
 
     return (
-      <div className={`rounded-xl border p-3.5 ${bannerClass}`}>
+      <div className={`min-w-0 max-w-full rounded-2xl border p-3.5 ${bannerClass}`}>
         <div className="flex flex-nowrap items-start justify-between gap-2.5">
           <div className="flex min-w-0 flex-1 items-start gap-2.5">
             <div
-              className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${iconClass}`}
+              className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border ${iconClass}`}
             >
               {isErrorStatus ? (
                 <AlertOctagon className="h-4 w-4" />
@@ -570,10 +618,10 @@ function OutcomeBanner({
                 <h3
                   className={`text-sm font-semibold tracking-tight ${
                     isErrorStatus
-                      ? 'text-rose-900 dark:text-rose-200'
+                      ? 'text-[var(--status-err)]'
                       : isRedirectFinal
-                        ? 'text-amber-900 dark:text-amber-200'
-                        : 'text-emerald-900 dark:text-emerald-200'
+                        ? 'text-[var(--status-warn)]'
+                        : 'text-[var(--status-ok)]'
                   }`}
                 >
                   {finalRewrite
@@ -583,7 +631,7 @@ function OutcomeBanner({
                       : 'Clean Match'}
                 </h3>
                 <span
-                  className={`rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                  className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${
                     isErrorStatus
                       ? TONE_BADGE.rose
                       : isRedirectFinal
@@ -593,22 +641,24 @@ function OutcomeBanner({
                 >
                   {finalRewrite ? '200 REWRITE' : `HTTP ${trace.finalStatus}`}
                 </span>
-                {trace.totalRedirects > 0 && (
-                  <span className="rounded-md border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-amber-900 dark:text-amber-300">
-                    {trace.totalRedirects}{' '}
-                    {trace.totalRedirects === 1 ? 'redirect' : 'redirects'}
+                {trace.isCatchAllMatch && (
+                  <span className="rounded-full border border-[var(--status-warn)]/30 bg-[var(--status-warn-bg)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--status-warn)]">
+                    Catch-all only
                   </span>
                 )}
+                <span data-hop-breakdown className={HOP_BREAKDOWN_PILL_CLASS}>
+                  {formatHopBreakdown(trace)}
+                </span>
               </div>
-              <p className="mt-1 text-xs text-zinc-800 dark:text-zinc-300">
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
                 Lands on{' '}
-                <code className="break-all rounded border border-[#e4e4e7] bg-white px-1 py-0.5 font-mono text-[11px] font-medium text-zinc-950 dark:border-[#27272a] dark:bg-black dark:text-white">
+                <code className="break-all rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-1 py-0.5 font-mono text-[11px] font-medium text-[var(--text-primary)]">
                   {trace.finalUrl}
                 </code>
               </p>
             </div>
           </div>
-          <span className="shrink-0 self-start whitespace-nowrap rounded-md border border-[#e4e4e7] bg-white px-1.5 py-0.5 font-mono text-[11px] font-medium text-zinc-700 dark:border-[#27272a] dark:bg-black dark:text-zinc-300">
+          <span className="shrink-0 self-start whitespace-nowrap rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--text-secondary)]">
             {trace.durationMs.toFixed(2)}ms
           </span>
         </div>
@@ -618,34 +668,318 @@ function OutcomeBanner({
 
   // Passthrough
   return (
-    <div className="rounded-xl border border-emerald-500/40 bg-white p-3.5 dark:border-[#1f1f23] dark:bg-black">
+    <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5">
       <div className="flex flex-nowrap items-start justify-between gap-2.5">
         <div className="flex min-w-0 flex-1 items-start gap-2.5">
-          <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-400">
+          <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--status-ok)]/30 bg-[var(--status-ok-bg)] text-[var(--status-ok)]">
             <CheckCircle2 className="h-4 w-4" />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <h3 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-white">
+              <h3 className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
                 Direct Origin Passthrough
               </h3>
-              <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-800 dark:text-emerald-300">
+              <span className="rounded-full border border-[var(--status-ok)]/30 bg-[var(--status-ok-bg)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--status-ok)]">
                 200 OK
               </span>
             </div>
-            <p className="mt-1 text-xs text-zinc-800 dark:text-zinc-300">
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
               No redirect or rewrite rules matched{' '}
-              <code className="break-all rounded border border-[#e4e4e7] bg-white px-1 py-0.5 font-mono text-[11px] text-zinc-950 dark:border-[#27272a] dark:bg-black dark:text-white">
+              <code className="break-all rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-1 py-0.5 font-mono text-[11px] text-[var(--text-primary)]">
                 {trace.initialUrl}
               </code>
               . Served directly from static assets or origin.
             </p>
           </div>
         </div>
-        <span className="shrink-0 self-start whitespace-nowrap rounded-md border border-[#e4e4e7] bg-white px-1.5 py-0.5 font-mono text-[11px] font-medium text-zinc-700 dark:border-[#27272a] dark:bg-black dark:text-zinc-300">
+        <span className="shrink-0 self-start whitespace-nowrap rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--text-secondary)]">
           {trace.durationMs.toFixed(2)}ms
         </span>
       </div>
+    </div>
+  );
+}
+
+const RESULT_TYPE_META: Record<TraceResultType, { label: string; badgeClass: string }> = {
+  redirect: {
+    label: 'Redirect',
+    badgeClass: TONE_BADGE.amber,
+  },
+  rewrite: {
+    label: 'Rewrite',
+    badgeClass: TONE_BADGE.emerald,
+  },
+  proxy: {
+    label: 'Proxy',
+    badgeClass: TONE_BADGE.cyan,
+  },
+  passthrough: {
+    label: 'Passthrough',
+    badgeClass: TONE_BADGE.zinc,
+  },
+  loop: {
+    label: 'Loop',
+    badgeClass: TONE_BADGE.rose,
+  },
+  'catch-all': {
+    label: 'Catch-all',
+    badgeClass: TONE_BADGE.amber,
+  },
+};
+
+function getNearMatchBadgeClass(reason: NearMatchReason): string {
+  if (reason === 'shadowed-by-earlier-rule' || reason === 'catch-all-only') {
+    return TONE_BADGE.amber;
+  }
+  return TONE_BADGE.cyan;
+}
+
+function toSingleLine(text: string): string {
+  return text.replace(/\s*\r?\n\s*/g, ' ').trim();
+}
+
+interface WhyWentHereSectionProps {
+  trace: TraceResult;
+  traceKey: string;
+  onJumpToLine: (line: number) => void;
+}
+
+function WhyWentHereSection({ trace, traceKey, onJumpToLine }: WhyWentHereSectionProps) {
+  const nearMatches = trace.nearMatches ?? [];
+  const hasContent = trace.hops.length > 0 || nearMatches.length > 0;
+  const [isOpen, setIsOpen] = useState(hasContent);
+  const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    setIsOpen(hasContent);
+  }, [hasContent]);
+
+  useEffect(() => {
+    setExpandedRows({});
+  }, [traceKey]);
+
+  const resultMeta = RESULT_TYPE_META[trace.resultType] ?? RESULT_TYPE_META.passthrough;
+  const matched = trace.matchedRule;
+
+  const toggleRow = (rowKey: string) => {
+    setExpandedRows((prev) => ({
+      ...prev,
+      [rowKey]: !prev[rowKey],
+    }));
+  };
+
+  return (
+    <section
+      data-why-section
+      className="min-w-0 max-w-full overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
+    >
+      <button
+        type="button"
+        data-why-toggle
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen((prev) => !prev)}
+        className="flex min-h-[44px] w-full min-w-0 cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--bg-subtle)] active:scale-[0.995]"
+      >
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 sm:gap-2">
+          <span className="text-xs font-semibold tracking-tight text-[var(--text-primary)] sm:text-[13px]">
+            Why this URL went here
+          </span>
+          <span
+            data-result-type-pill
+            className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-tight ${resultMeta.badgeClass}`}
+          >
+            {resultMeta.label}
+          </span>
+          {nearMatches.length > 0 && (
+            <span className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10px] font-medium tabular-nums text-[var(--text-secondary)]">
+              {nearMatches.length} almost matched
+            </span>
+          )}
+        </div>
+        <ChevronDown
+          className={`h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform duration-200 ${
+            isOpen ? 'rotate-180' : ''
+          }`}
+        />
+      </button>
+
+      <AnimatePresence initial={false}>
+        {isOpen && (
+          <motion.div
+            key="why-body"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden border-t border-[var(--border-hairline)]"
+          >
+            <div className="flex min-w-0 flex-col gap-3 p-3.5">
+              {/* Matched Rule Block */}
+              {matched ? (
+                <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3">
+                  <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                        Matched rule
+                      </span>
+                      <span className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--text-secondary)]">
+                        HTTP {matched.statusCode} · {matched.kind}
+                      </span>
+                      {matched.isCatchAll && (
+                        <span className="inline-flex items-center rounded-full border border-[var(--status-warn)]/30 bg-[var(--status-warn-bg)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--status-warn)]">
+                          catch-all
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      data-why-matched-line
+                      onClick={() => onJumpToLine(matched.line)}
+                      className="rt-btn-secondary inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full px-2.5 font-mono text-[11px] font-medium tabular-nums sm:h-7"
+                      title={`Jump to line ${matched.line} in config editor`}
+                    >
+                      <Code2 className="h-3 w-3 opacity-70" />
+                      <span>Line {matched.line}</span>
+                      <ArrowUpRight className="h-3 w-3 opacity-60" />
+                    </button>
+                  </div>
+                  <code className="block min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 font-mono text-[11px] leading-relaxed text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                    {toSingleLine(matched.summary)}
+                  </code>
+                </div>
+              ) : (
+                <div className="flex min-w-0 items-start gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                    No rule matched this tested URL.
+                    {nearMatches.length > 0
+                      ? ' Inspect the almost-matched rules below to see why.'
+                      : ''}
+                  </span>
+                </div>
+              )}
+
+              {/* Almost Matched Rules */}
+              <div data-near-matches className="flex min-w-0 flex-col gap-2">
+                <div className="flex min-w-0 items-center justify-between gap-2">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                    Almost matched
+                  </span>
+                  {nearMatches.length > 0 && (
+                    <span className="font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
+                      {nearMatches.length}
+                    </span>
+                  )}
+                </div>
+
+                {nearMatches.length === 0 ? (
+                  <p className="text-xs text-[var(--text-muted)]">
+                    No almost-matched rules for this URL.
+                  </p>
+                ) : (
+                  <div className="flex min-w-0 flex-col gap-1.5">
+                    {nearMatches.map((entry, idx) => {
+                      const rowKey = `${entry.line}-${entry.reason}-${entry.shadowedByLine ?? ''}-${idx}`;
+                      return (
+                        <NearMatchRow
+                          key={rowKey}
+                          entry={entry}
+                          isExpanded={Boolean(expandedRows[rowKey])}
+                          onToggle={() => toggleRow(rowKey)}
+                          onJumpToLine={onJumpToLine}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </section>
+  );
+}
+
+interface NearMatchRowProps {
+  entry: NearMatchEntry;
+  isExpanded: boolean;
+  onToggle: () => void;
+  onJumpToLine: (line: number) => void;
+}
+
+function NearMatchRow({ entry, isExpanded, onToggle, onJumpToLine }: NearMatchRowProps) {
+  const badgeClass = getNearMatchBadgeClass(entry.reason);
+
+  return (
+    <div className="min-w-0 max-w-full overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] transition-colors hover:border-[var(--border-strong)]">
+      <div className="flex min-w-0 items-center gap-2 px-2.5 py-2">
+        <button
+          type="button"
+          data-near-match-row
+          aria-expanded={isExpanded}
+          onClick={onToggle}
+          className="flex min-h-[32px] min-w-0 flex-1 cursor-pointer flex-nowrap items-center gap-1.5 text-left"
+        >
+          <span
+            className={`inline-flex min-w-0 max-w-full items-center rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold leading-tight [overflow-wrap:anywhere] ${badgeClass}`}
+          >
+            {entry.label}
+          </span>
+          <ChevronDown
+            className={`h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform duration-200 ${
+              isExpanded ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
+
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onJumpToLine(entry.line);
+          }}
+          className="rt-btn-secondary inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full px-2.5 font-mono text-[11px] font-medium tabular-nums"
+          title={`Jump to line ${entry.line} in config editor`}
+        >
+          <span>Line {entry.line}</span>
+          <ArrowUpRight className="h-3 w-3 opacity-60" />
+        </button>
+      </div>
+
+      <AnimatePresence initial={false}>
+        {isExpanded && (
+          <motion.div
+            key="near-match-detail"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden border-t border-[var(--border-hairline)]"
+          >
+            <div className="flex min-w-0 flex-col gap-2 bg-[var(--bg-subtle)] px-3 py-2.5">
+              <code className="block min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 font-mono text-[11px] leading-relaxed text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                {toSingleLine(entry.summary)}
+              </code>
+              <p className="min-w-0 text-xs leading-relaxed text-[var(--text-secondary)] [overflow-wrap:anywhere]">
+                {entry.detail}
+              </p>
+              {typeof entry.shadowedByLine === 'number' && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onJumpToLine(entry.shadowedByLine!)}
+                    className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-[var(--status-warn)]/35 bg-[var(--bg-canvas)] px-2.5 font-mono text-[11px] font-semibold tabular-nums text-[var(--status-warn)] transition-all duration-150 hover:bg-[var(--status-warn-bg)] active:scale-[0.98]"
+                  >
+                    <span>Jump to line {entry.shadowedByLine}</span>
+                    <ArrowUpRight className="h-3 w-3" />
+                  </button>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -72,16 +72,72 @@ export type TraceOutcome =
   | 'loop'
   | 'max-hops';
 
+export type TraceResultType =
+  | 'redirect'
+  | 'rewrite'
+  | 'proxy'
+  | 'passthrough'
+  | 'loop'
+  | 'catch-all';
+
+/** Reason why a candidate rule did or did not match a URL */
+export type NearMatchReason =
+  | 'case-mismatch'
+  | 'trailing-slash'
+  | 'double-slash'
+  | 'query-mismatch'
+  | 'hash-ignored'
+  | 'shadowed-by-earlier-rule'
+  | 'catch-all-only';
+
+export interface MatchedRuleSummary {
+  line: number;
+  endLine?: number;
+  summary: string;
+  source: string;
+  destination: string;
+  statusCode: number;
+  kind: RuleKind;
+  isCatchAll: boolean;
+}
+
+export interface NearMatchEntry {
+  rule: RouteRule;
+  line: number;
+  summary: string;
+  reason: NearMatchReason;
+  /** Exact concise display label */
+  label: string;
+  /** Short explanation of why it missed or what happened */
+  detail: string;
+  shadowedByLine?: number;
+}
+
 export interface TraceResult {
   initialUrl: string;
   finalUrl: string;
   finalStatus: number;
   outcome: TraceOutcome;
+  resultType: TraceResultType;
+  matchedRule: MatchedRuleSummary | null;
+  nearMatches: NearMatchEntry[];
   hops: TraceHop[];
   loopStartStep?: number;
   /** Line numbers involved in the loop (if outcome === 'loop') */
   loopLines: number[];
   totalRedirects: number;
+  /** Number of rewrite / proxy hops executed during the trace */
+  totalRewrites: number;
+  /** Total rule-evaluation steps (`hops.length`) */
+  totalSteps: number;
+  /** True when the matched rule(s) only matched via a catch-all pattern (`/*`, `*`, `/:path*`) */
+  isCatchAllMatch: boolean;
+  /** True when a scheme-less hostname URL (e.g. `myapp.com/blog`) was normalized to `https://` */
+  normalizedScheme?: boolean;
+  /** Fragment portion (e.g. `#section`) stripped before server-side routing evaluation */
+  ignoredHash?: string;
+  /** Human-readable input or evaluation notices surfaced in the Inspector */
+  warnings: string[];
   durationMs: number;
 }
 
@@ -124,4 +180,61 @@ export interface NormalizedPattern {
   specificity: number;
   isCatchAll: boolean;
   isExact: boolean;
+}
+
+/* ============================================================================
+ * Architectural Hooks Only — Future Roadmap Phases (NO UI / Backend Yet)
+ * ============================================================================ */
+
+/** @phase 1 — "Why did this URL go here?" diagnostic contract */
+export interface RuleMatchDiagnostic {
+  rule: RouteRule;
+  matched: boolean;
+  reasons: NearMatchReason[];
+}
+
+/** @phase 1 — Batch Test Table row contract */
+export interface BatchTestRow {
+  inputUrl: string;
+  finalUrl: string;
+  finalStatus: number;
+  hops: number;
+  matchedLine: number | null;
+  resultType: string;
+  warning?: string;
+  expectedFinalUrl?: string;
+  expectedStatus?: number;
+  passed?: boolean;
+}
+
+/** @phase 1 — Batch Test execution options */
+export interface BatchTestOptions {
+  maxHops?: number;
+  baseOrigin?: string;
+}
+
+/** @phase 1 — Safe read-only fix suggestion with before/after diff preview */
+export interface SuggestedFixPreview {
+  id: string;
+  diagnosticId: string;
+  summary: string;
+  before: string;
+  after: string;
+}
+
+/** @phase 2 — Transparent 0–100 Config Health Score contract */
+export interface ConfigHealthReport {
+  score: number;
+  grade: 'A' | 'B' | 'C' | 'D' | 'F';
+  summary: string;
+  breakdown: Record<DiagnosticCategory, number>;
+}
+
+/** @phase 3 — Server-side `/api/probe` live URL comparison contract */
+export interface ProbeResult {
+  targetUrl: string;
+  hops: Array<{ url: string; status: number; location?: string }>;
+  finalUrl: string;
+  finalStatus: number;
+  error?: string;
 }

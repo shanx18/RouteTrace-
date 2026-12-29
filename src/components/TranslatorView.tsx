@@ -19,6 +19,8 @@ export interface TranslatorViewProps {
   sourceConfig: string;
   rules: RouteRule[];
   theme: 'dark' | 'light';
+  targetPlatform?: Platform;
+  onTargetPlatformChange?: (p: Platform) => void;
 }
 
 const ALL_PLATFORMS: Platform[] = ['netlify', 'vercel', 'nextjs', 'nginx'];
@@ -124,11 +126,18 @@ export function TranslatorView({
   sourceConfig,
   rules,
   theme,
+  targetPlatform: controlledTarget,
+  onTargetPlatformChange,
 }: TranslatorViewProps) {
   const isDark = theme === 'dark';
-  const [targetPlatform, setTargetPlatform] = useState<Platform>(() =>
+  const [uncontrolledTarget, setUncontrolledTarget] = useState<Platform>(() =>
     pickDefaultTarget(sourcePlatform),
   );
+  const targetPlatform = controlledTarget ?? uncontrolledTarget;
+  const setTargetPlatform = (next: Platform) => {
+    if (onTargetPlatformChange) onTargetPlatformChange(next);
+    else setUncontrolledTarget(next);
+  };
   const [copied, setCopied] = useState(false);
   const [notesOpen, setNotesOpen] = useState(true);
   const [showSource, setShowSource] = useState(false);
@@ -137,6 +146,7 @@ export function TranslatorView({
     if (targetPlatform === sourcePlatform) {
       setTargetPlatform(pickDefaultTarget(sourcePlatform));
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sourcePlatform, targetPlatform]);
 
   const translation = useMemo(
@@ -200,12 +210,12 @@ export function TranslatorView({
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
       {/* Target Platform Selector Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3.5 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5">
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="text-[12px] font-medium text-[var(--text-secondary)]">
             Translate to
           </span>
-          <div className="flex flex-wrap items-center gap-1 rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-1">
+          <div className="flex flex-nowrap items-center gap-0.5 overflow-x-auto rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {ALL_PLATFORMS.map((p) => {
               const meta = PLATFORM_META[p];
               const isSource = p === sourcePlatform;
@@ -215,7 +225,7 @@ export function TranslatorView({
                   key={p}
                   type="button"
                   onClick={() => setTargetPlatform(p)}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-[7px] px-2.5 py-1 text-[12px] font-medium transition-colors ${
+                  className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[12px] font-medium transition-all duration-150 active:scale-[0.98] md:h-[28px] ${
                     isSelected
                       ? 'lg-active-lens text-[var(--text-primary)]'
                       : 'border border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -223,7 +233,7 @@ export function TranslatorView({
                 >
                   <span>{meta.shortLabel}</span>
                   {isSource && (
-                    <span className="rounded bg-[var(--brand-primary-tint)] px-1 font-mono text-[9.5px] uppercase text-[var(--text-muted)]">
+                    <span className="rounded-full bg-[var(--brand-primary-tint)] px-1.5 font-mono text-[9.5px] uppercase text-[var(--text-muted)]">
                       src
                     </span>
                   )}
@@ -244,10 +254,10 @@ export function TranslatorView({
 
       {/* Migration Fidelity Banner */}
       <div
-        className={`rounded-xl border px-3.5 py-2.5 ${
+        className={`rounded-2xl border px-3.5 py-2.5 ${
           isLossy
-            ? 'border-[var(--status-warn)]/30 bg-[var(--bg-elevated)]'
-            : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)]'
+            ? 'border-[var(--status-warn)]/30 bg-[var(--bg-canvas)]'
+            : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)]'
         }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -258,7 +268,7 @@ export function TranslatorView({
               <CheckCircle2 className="h-4 w-4 text-[var(--status-ok)]" />
             )}
             <span className="text-[12.5px] font-medium text-[var(--text-primary)]">
-              <span className="font-mono font-semibold">{rules.length}</span>{' '}
+              <span className="font-mono font-semibold tabular-nums">{rules.length}</span>{' '}
               {rules.length === 1 ? 'rule' : 'rules'} translated from{' '}
               <span className="font-semibold">{sourceMeta.label}</span> to{' '}
               <span className="font-semibold">{targetMeta.label}</span>
@@ -266,7 +276,7 @@ export function TranslatorView({
 
             {noteCount > 0 ? (
               <span
-                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold ${
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold ${
                   isLossy
                     ? 'border-[var(--status-warn)]/30 bg-[var(--status-warn-bg)] text-[var(--status-warn)]'
                     : 'border-[var(--status-ok)]/25 bg-[var(--status-ok-bg)] text-[var(--status-ok)]'
@@ -276,7 +286,7 @@ export function TranslatorView({
                 {noteCount === 1 ? 'note' : 'notes'}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--status-ok)]/25 bg-[var(--status-ok-bg)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--status-ok)]">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--status-ok)]/25 bg-[var(--status-ok-bg)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--status-ok)]">
                 100% Fidelity
               </span>
             )}
@@ -286,7 +296,7 @@ export function TranslatorView({
             <button
               type="button"
               onClick={() => setNotesOpen((v) => !v)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-0.5 text-[11.5px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+              className="rt-btn-secondary inline-flex h-8 cursor-pointer items-center gap-1 rounded-full px-3 text-[11.5px] font-medium md:h-7"
             >
               {notesOpen ? (
                 <ChevronDown className="h-3.5 w-3.5" />
@@ -317,18 +327,18 @@ export function TranslatorView({
       {/* Code Panes */}
       <div className={`grid min-h-0 flex-1 gap-3 ${showSource ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'}`}>
         {showSource && (
-          <div className="flex min-h-[220px] min-w-0 flex-col overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
-            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-2">
+          <div className="flex min-h-[220px] min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
+            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5">
               <div className="flex items-center gap-2">
                 <FileCode2 className="h-3.5 w-3.5 text-[var(--text-muted)]" />
                 <span className="font-mono text-[12px] font-medium text-[var(--text-primary)]">
                   {sourceMeta.filename}
                 </span>
-                <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-[var(--text-secondary)]">
+                <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-[var(--text-secondary)]">
                   Source
                 </span>
               </div>
-              <span className="font-mono text-[11px] text-[var(--text-muted)]">
+              <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
                 {sourceLines.length} lines
               </span>
             </div>
@@ -348,29 +358,29 @@ export function TranslatorView({
           </div>
         )}
 
-        <div className="flex min-h-[260px] min-w-0 flex-col overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-2">
+        <div className="flex min-h-[260px] min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5">
             <div className="flex items-center gap-2">
               <FileCode2 className="h-3.5 w-3.5 text-[var(--text-primary)]" />
               <span className="font-mono text-[12px] font-medium text-[var(--text-primary)]">
                 {targetMeta.filename}
               </span>
-              <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-[var(--text-primary)]">
+              <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-[var(--text-primary)]">
                 Target
               </span>
-              <span className="font-mono text-[11px] text-[var(--text-muted)]">
+              <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
                 {targetLines.length} lines
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setShowSource((prev) => !prev)}
-                className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border px-2.5 text-[11.5px] font-medium transition-colors ${
+                className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[12px] font-medium transition-all duration-150 active:scale-[0.98] md:h-8 md:px-3 md:text-[11.5px] ${
                   showSource
                     ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--bg-canvas)]'
-                    : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                    : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {showSource ? 'Hide Source' : 'Compare Source'}
@@ -378,21 +388,21 @@ export function TranslatorView({
               <button
                 type="button"
                 onClick={handleCopy}
-                className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border px-2.5 text-[11.5px] font-medium transition-colors ${
+                className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[12px] font-medium transition-all duration-150 active:scale-[0.98] md:h-8 md:px-3 md:text-[11.5px] ${
                   copied
                     ? 'border-[var(--status-ok)]/30 bg-[var(--status-ok-bg)] text-[var(--status-ok)]'
-                    : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                    : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                {copied ? <Check className="h-3.5 w-3.5 md:h-3 md:w-3" /> : <Copy className="h-3.5 w-3.5 md:h-3 md:w-3" />}
                 <span>{copied ? 'Copied' : 'Copy'}</span>
               </button>
               <button
                 type="button"
                 onClick={handleDownload}
-                className="rt-btn-primary inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg px-2.5 text-[11.5px] font-medium transition-colors"
+                className="rt-btn-primary inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[12px] font-medium md:h-8 md:px-3 md:text-[11.5px]"
               >
-                <Download className="h-3 w-3" />
+                <Download className="h-3.5 w-3.5 md:h-3 md:w-3" />
                 <span>Download</span>
               </button>
             </div>

@@ -87,13 +87,17 @@ function findArrayObjectLines(
   return results;
 }
 
+function hasOwn(obj: object, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(obj, key);
+}
+
 function mapConditions(raw?: Array<{ type: string; key?: string; value?: string }>): RouteCondition[] | undefined {
   if (!raw || !Array.isArray(raw) || raw.length === 0) return undefined;
   return raw
     .filter((c) => c && typeof c.type === 'string')
     .map((c) => ({
       type: (['host', 'header', 'cookie', 'query'].includes(c.type) ? c.type : 'header') as RouteCondition['type'],
-      key: c.key,
+      key: typeof c.key === 'string' ? c.key : undefined,
       value: typeof c.value === 'string' ? c.value : undefined,
     }));
 }
@@ -133,7 +137,7 @@ export function parseVercel(input: string): ParseResult {
   const lines = input.split(/\r?\n/);
 
   // 1. Redirects (executed before rewrites in Vercel)
-  if (Array.isArray(parsed.redirects)) {
+  if (hasOwn(parsed, 'redirects') && Array.isArray(parsed.redirects)) {
     const locations = findArrayObjectLines(input, 'redirects');
     parsed.redirects.forEach((item, idx) => {
       const loc = locations[idx] ?? { line: 1, endLine: 1 };
@@ -152,7 +156,7 @@ export function parseVercel(input: string): ParseResult {
             ? 308
             : 307;
 
-      const isRegex = /\\|\(\?|\+|\$|\[.*\]/.test(item.source);
+      const isRegex = /\\|\(\?|\+|\$|\[.*\]|\(\.\*\)/.test(item.source);
       rules.push({
         id: `vercel-redirect-${idx}-${loc.line}`,
         line: loc.line,
@@ -172,7 +176,7 @@ export function parseVercel(input: string): ParseResult {
   }
 
   // 2. Rewrites
-  if (Array.isArray(parsed.rewrites)) {
+  if (hasOwn(parsed, 'rewrites') && Array.isArray(parsed.rewrites)) {
     const locations = findArrayObjectLines(input, 'rewrites');
     parsed.rewrites.forEach((item, idx) => {
       const loc = locations[idx] ?? { line: 1, endLine: 1 };
@@ -184,7 +188,7 @@ export function parseVercel(input: string): ParseResult {
         errors.push({ line: loc.line, message: 'Rewrite rule is missing a valid "destination" string.' });
         return;
       }
-      const isRegex = /\\|\(\?|\+|\$|\[.*\]/.test(item.source);
+      const isRegex = /\\|\(\?|\+|\$|\[.*\]|\(\.\*\)/.test(item.source);
       rules.push({
         id: `vercel-rewrite-${idx}-${loc.line}`,
         line: loc.line,
@@ -203,8 +207,8 @@ export function parseVercel(input: string): ParseResult {
   }
 
   // 3. Legacy routes array
-  if (Array.isArray(parsed.routes)) {
-    if (parsed.redirects || parsed.rewrites) {
+  if (hasOwn(parsed, 'routes') && Array.isArray(parsed.routes)) {
+    if (hasOwn(parsed, 'redirects') || hasOwn(parsed, 'rewrites')) {
       warnings.push({
         line: 1,
         message: 'Vercel does not allow combining "routes" with "redirects"/"rewrites" in production.',
@@ -215,8 +219,9 @@ export function parseVercel(input: string): ParseResult {
       const loc = locations[idx] ?? { line: 1, endLine: 1 };
       const src = item?.src ?? item?.source;
       const dest = item?.dest ?? item?.destination ?? item?.headers?.Location ?? item?.headers?.location;
-      if (!src || !dest) return;
-      const statusCode = item.status ?? item.statusCode ?? (item.headers?.Location ? 302 : 200);
+      if (typeof src !== 'string' || !src || typeof dest !== 'string' || !dest) return;
+      const rawStatus = item.status ?? item.statusCode ?? (item.headers?.Location ? 302 : 200);
+      const statusCode = typeof rawStatus === 'number' ? rawStatus : 200;
       rules.push({
         id: `vercel-route-${idx}-${loc.line}`,
         line: loc.line,

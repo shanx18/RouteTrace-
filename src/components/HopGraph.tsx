@@ -155,8 +155,8 @@ function RouteNode({ data }: NodeProps<RouteFlowNode>) {
           data.onJumpToLine(data.matchedLine!);
         }
       }}
-      className={`group relative w-[240px] rounded-xl border p-3 text-left transition-colors ${
-        data.isDark ? 'bg-[#111113] text-[#FAFAFA]' : 'bg-[#FFFFFF] text-[#09090B]'
+      className={`group relative w-[240px] rounded-2xl border p-3 text-left transition-colors ${
+        data.isDark ? 'bg-black text-[#FAFAFA]' : 'bg-white text-[#09090B]'
       } ${NODE_BORDER_CLASS[data.tone]} ${
         isClickable
           ? 'cursor-pointer hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rt-focus-ring)]'
@@ -175,7 +175,7 @@ function RouteNode({ data }: NodeProps<RouteFlowNode>) {
       {/* Top row: Role + Status pill */}
       <div className="flex items-center justify-between gap-2">
         <span
-          className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider ${ROLE_BADGE_CLASS[data.tone]}`}
+          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider ${ROLE_BADGE_CLASS[data.tone]}`}
         >
           {data.role === 'LOOP' && <Repeat className="h-2.5 w-2.5" />}
           {data.role === 'EXTERNAL' && <ExternalLink className="h-2.5 w-2.5" />}
@@ -189,16 +189,12 @@ function RouteNode({ data }: NodeProps<RouteFlowNode>) {
 
         {data.statusCode !== null ? (
           <span
-            className={`rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${ROLE_BADGE_CLASS[data.tone]}`}
+            className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums ${ROLE_BADGE_CLASS[data.tone]}`}
           >
             {data.statusCode}
           </span>
         ) : (
-          <span
-            className={`font-mono text-[10px] ${
-              data.isDark ? 'text-zinc-500' : 'text-zinc-400'
-            }`}
-          >
+          <span className="font-mono text-[10px] text-[var(--text-muted)]">
             REQ
           </span>
         )}
@@ -207,7 +203,7 @@ function RouteNode({ data }: NodeProps<RouteFlowNode>) {
       {/* Host badge if external */}
       {data.host && (
         <div className="mt-2">
-          <span className="inline-flex max-w-full items-center gap-1 truncate rounded border border-cyan-500/25 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-cyan-700 dark:text-cyan-300">
+          <span className="inline-flex max-w-full items-center gap-1 truncate rounded-full border border-[var(--status-info)]/25 bg-[var(--status-info-bg)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--status-info)]">
             <ExternalLink className="h-2.5 w-2.5 shrink-0" />
             <span className="truncate">{data.host}</span>
           </span>
@@ -217,10 +213,10 @@ function RouteNode({ data }: NodeProps<RouteFlowNode>) {
       {/* URL path */}
       <div
         title={data.url}
-        className={`mt-2 truncate rounded-md border px-2.5 py-1.5 font-mono text-[12px] font-medium leading-snug ${
+        className={`mt-2 truncate rounded-xl border px-2.5 py-1.5 font-mono text-[12px] font-medium leading-snug ${
           data.isDark
-            ? 'border-[#27272A] bg-black text-[#FAFAFA]'
-            : 'border-[#E5E7EB] bg-[#F9FAFB] text-[#09090B]'
+            ? 'border-[#1f1f23] bg-[#0c0c0e] text-[#FAFAFA]'
+            : 'border-[#E4E4E7] bg-[#F4F4F5] text-[#09090B]'
         }`}
       >
         {data.displayPath}
@@ -234,27 +230,21 @@ function RouteNode({ data }: NodeProps<RouteFlowNode>) {
               <span
                 key={k}
                 title={`${k} = ${v || '(empty)'}`}
-                className="inline-flex max-w-[130px] items-center gap-0.5 truncate rounded border border-cyan-500/25 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-[9.5px] text-cyan-700 dark:text-cyan-300"
+                className="inline-flex max-w-[130px] items-center gap-0.5 truncate rounded-full border border-[var(--status-info)]/25 bg-[var(--status-info-bg)] px-2 py-0.5 font-mono text-[9.5px] text-[var(--status-info)]"
               >
                 <span className="font-semibold">{k}:</span>
                 <span className="truncate">{v || '∅'}</span>
               </span>
             ))}
             {extraParams > 0 && (
-              <span className="rounded border border-cyan-500/20 bg-cyan-500/10 px-1 py-0.5 font-mono text-[9.5px] text-cyan-700 dark:text-cyan-300">
+              <span className="rounded-full border border-[var(--status-info)]/20 bg-[var(--status-info-bg)] px-1.5 py-0.5 font-mono text-[9.5px] text-[var(--status-info)]">
                 +{extraParams}
               </span>
             )}
           </div>
 
           {data.matchedLine !== null && (
-            <span
-              className={`ml-auto shrink-0 font-mono text-[10px] transition-colors ${
-                data.isDark
-                  ? 'text-zinc-500 group-hover:text-indigo-400'
-                  : 'text-zinc-400 group-hover:text-indigo-600'
-              }`}
-            >
+            <span className="ml-auto shrink-0 font-mono text-[10px] tabular-nums text-[var(--text-muted)] transition-colors group-hover:text-[var(--text-primary)]">
               L{data.matchedLine}
             </span>
           )}
@@ -343,8 +333,8 @@ function RouteEdge({
             }}
             className={`nodrag nopan inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${
               data.isDark
-                ? 'border-[#27272A] bg-[#0A0A0B] text-[#FAFAFA]'
-                : 'border-[#E5E7EB] bg-[#FFFFFF] text-[#09090B]'
+                ? 'border-[#2c2c31] bg-black text-[#FAFAFA]'
+                : 'border-[#E4E4E7] bg-white text-[#09090B]'
             }`}
           >
             <span
@@ -360,10 +350,10 @@ function RouteEdge({
                   data.onJumpToLine(data.line!);
                 }}
                 title={`Jump to line ${data.line}`}
-                className={`ml-0.5 cursor-pointer rounded px-1 py-0 text-[9.5px] transition-colors ${
+                className={`ml-0.5 cursor-pointer rounded-full px-1.5 py-0 text-[9.5px] transition-all duration-150 active:scale-[0.95] ${
                   data.isDark
-                    ? 'bg-zinc-800 text-zinc-300 hover:bg-indigo-500/25 hover:text-indigo-300'
-                    : 'bg-zinc-100 text-zinc-600 hover:bg-indigo-500/15 hover:text-indigo-700'
+                    ? 'bg-[#141416] text-zinc-300 hover:bg-white hover:text-black'
+                    : 'bg-zinc-100 text-zinc-700 hover:bg-[#09090B] hover:text-white'
                 }`}
               >
                 L{data.line}
@@ -695,20 +685,20 @@ function HopGraphInner({ trace, theme, onJumpToLine }: HopGraphProps) {
           position="bottom-left"
           showInteractive={false}
           fitViewOptions={fitOptions}
-          className={`!m-2.5 !flex !flex-row !overflow-hidden !rounded-lg !border ${
+          className={`!m-2.5 !flex !flex-row !overflow-hidden !rounded-full !border ${
             isDark
-              ? '!border-[#1F1F23] !bg-[#111113] [&_button]:!border-b-0 [&_button]:!border-r [&_button]:!border-[#1F1F23] [&_button:last-child]:!border-r-0 [&_button]:!bg-[#111113] [&_button]:!text-[#A1A1AA] [&_button:hover]:!bg-[#0A0A0B] [&_button:hover]:!text-[#FAFAFA]'
-              : '!border-[#E5E7EB] !bg-[#FFFFFF] [&_button]:!border-b-0 [&_button]:!border-r [&_button]:!border-[#E5E7EB] [&_button:last-child]:!border-r-0 [&_button]:!bg-[#FFFFFF] [&_button]:!text-[#52525B] [&_button:hover]:!bg-[#F9FAFB] [&_button:hover]:!text-[#09090B]'
+              ? '!border-[#2c2c31] !bg-black [&_button]:!border-b-0 [&_button]:!border-r [&_button]:!border-[#1F1F23] [&_button:last-child]:!border-r-0 [&_button]:!bg-black [&_button]:!text-[#A1A1AA] [&_button:hover]:!bg-[#0c0c0e] [&_button:hover]:!text-[#FAFAFA]'
+              : '!border-[#E4E4E7] !bg-white [&_button]:!border-b-0 [&_button]:!border-r [&_button]:!border-[#E4E4E7] [&_button:last-child]:!border-r-0 [&_button]:!bg-white [&_button]:!text-[#52525B] [&_button:hover]:!bg-[#F4F4F5] [&_button:hover]:!text-[#09090B]'
           }`}
         />
       </ReactFlow>
 
       {/* Top-right summary pill */}
       <div
-        className={`pointer-events-none absolute right-3 top-3 flex items-center gap-2 rounded-full border px-2.5 py-1 font-mono text-[10px] ${
+        className={`pointer-events-none absolute right-3 top-3 flex items-center gap-2 rounded-full border px-2.5 py-1 font-mono text-[10px] tabular-nums ${
           isDark
-            ? 'border-[#1F1F23] bg-[#0A0A0B] text-[#A1A1AA]'
-            : 'border-[#E5E7EB] bg-[#F9FAFB] text-[#52525B]'
+            ? 'border-[#1F1F23] bg-black text-[#A1A1AA]'
+            : 'border-[#E4E4E7] bg-white text-[#52525B]'
         }`}
       >
         <span>
@@ -728,8 +718,8 @@ function HopGraphInner({ trace, theme, onJumpToLine }: HopGraphProps) {
       <div
         className={`pointer-events-none absolute left-3 top-3 hidden flex-wrap items-center gap-3 rounded-full border px-3 py-1 text-[10.5px] font-medium sm:flex ${
           isDark
-            ? 'border-[#1F1F23] bg-[#0A0A0B] text-[#A1A1AA]'
-            : 'border-[#E5E7EB] bg-[#F9FAFB] text-[#52525B]'
+            ? 'border-[#1F1F23] bg-black text-[#A1A1AA]'
+            : 'border-[#E4E4E7] bg-white text-[#52525B]'
         }`}
       >
         <span className="inline-flex items-center gap-1.5">

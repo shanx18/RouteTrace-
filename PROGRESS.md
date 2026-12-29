@@ -1,0 +1,39 @@
+# RouteTrace Roadmap Progress (`preview/steps-1-9`)
+
+Sequential execution log — strictly one step at a time per `AGENTS.md`, `DESIGN.md`, and `unique-feature-plan.md`.
+No auto-redeploy to `https://routetrace.cloud.run`; never touch `main`.
+
+## Step Checklist
+
+- [x] **STEP 1 — Phase 0 Trust Fixes + `@DESIGN.md` Intro/Workbench Checkpoint** — `[PASS]`
+  - Branch: `preview/steps-1-9`
+  - Rules & docs: single clean `AGENTS.md`, `DESIGN.md`, `unique-feature-plan.md`, `PREDEPLOY_AUDIT.md`
+  - Verified Phase 0 trust fixes (Nginx `proxy_pass` path joining, scheme-less URL normalization/warning, ignored hash fragment note, unified hop breakdown `<X> redirect(s) + <Y> rewrite(s) = <Z> step(s)`, catch-all-only labeling, top-level portal `Samples` menu, stale `#share=` sync, Diagnostics line-jump flash, share link tab/target preservation, clean Nginx blank lines, accurate Next.js `308`/`307` and Nginx `307`/`308` translation notes with line numbers)
+  - Verified `@DESIGN.md` brand assets (`public/`), metadata (`index.html`), pure `#FFFFFF`/`#000000` Intro Page + scrollytelling + empty fresh Workbench (`#share=` skips Intro)
+  - Tests: `npm test` — **10 test files passed (10), 150 tests passed (150)** (`2.88s`)
+  - Build: `npm run build` — **exit 0** (`tsc -b && vite build`, `2070` modules transformed, `9.70s`; `dist/index.html` 2.91 kB, `dist/assets/index-CA3qK7kI.css` 79.29 kB, `dist/assets/index-DfgsNqRe.js` 1,324.26 kB; standard Vite >500 kB chunk warning only)
+  - Note: STEP 2's partial `resultType` / `matchedRule` / `nearMatches` engine, UI, and `sprint1-why.test.ts` (23 tests) code is already present in the working tree and checkpointed here; STEP 2 will finish **Redirect Replay** + full verification next.
+
+- [ ] **STEP 2 — Phase 1.1: "Why did this URL go here?" + Redirect Replay** — `[PENDING]`
+  - Finish Redirect Replay (step-by-step replay narrative + smallest fix suggestion + before/after trace preview) on top of the existing `resultType` / `matchedRule` / `nearMatches` implementation and verify end-to-end.
+
+- [ ] **STEP 3 — Phase 1.3: Batch Test Table** — `[PENDING]`
+  - Multi-URL paste / CSV upload, sortable/filterable results table (loops, chains, catch-all only, passthrough, errors), CSV/JSON report export.
+
+- [ ] **STEP 4 — Phase 1.4: Expected vs Actual** — `[PENDING]`
+  - Per-test expected final URL/status with pass/fail migration QA assertions.
+
+- [ ] **STEP 5 — Phase 1.2: One-Click Fixes with Diff Preview** — `[PENDING]`
+  - Flatten chain (`A -> B -> C` to `A -> C`), break loop, reorder shadowed rule, add trailing-slash twin, convert temporary/permanent status with explanation; always show diff before applying.
+
+- [ ] **STEP 6 — Phase 2: Migration Safety Score & Report** — `[PENDING]`
+  - 0–100 health score, issue breakdown, plain-English summary, shareable report link, Markdown/print-friendly PDF report export.
+
+- [ ] **STEP 7 — Phase 3: Live Check (Safe Server-Side Trace vs Local)** — `[PENDING]`
+  - Zero-dependency Node built-ins endpoint on `server.mjs` with SSRF protection (block private/internal/loopback/metadata IPs), strict hop/time limits, and live vs simulated diff view.
+
+- [ ] **STEP 8 — Phase 4: Extra Formats** — `[PENDING]`
+  - Apache `.htaccess`, Cloudflare Pages / Bulk Redirects, Shopify CSV, WordPress Redirection CSV on the canonical rule model with line-numbered lossy-conversion notes.
+
+- [ ] **STEP 9 — Final Polish, Full QA & Handoff Summary** — `[PENDING]`
+  - Full regression verification across themes, mobile viewports (`360px`–`430px`), desktop viewports, empty-load and `#share=` invariants, docs/progress wrap-up (no auto-redeploy).

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Activity,
@@ -13,6 +14,7 @@ import {
   ShieldAlert,
   Sparkles,
   SunMoon,
+  X,
 } from 'lucide-react';
 import type { SampleConfig } from '../data/samples';
 import type { Diagnostic, Platform } from '../engine/types';
@@ -60,36 +62,36 @@ const GROUP_ORDER: CommandGroup[] = [
 ];
 
 const BADGE_CLASSES: Record<NonNullable<CommandItem['badgeTone']>, string> = {
-  rose: 'border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400',
-  amber: 'border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  emerald: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  cyan: 'border-cyan-500/25 bg-cyan-500/10 text-cyan-600 dark:text-cyan-400',
-  indigo: 'border-indigo-500/25 bg-indigo-500/12 text-indigo-600 dark:text-indigo-300',
-  zinc: 'border-[var(--rt-border)] bg-[var(--rt-panel-elevated)] text-[var(--rt-muted)]',
+  rose: 'border-[var(--status-err)]/25 bg-[var(--status-err-bg)] text-[var(--status-err)]',
+  amber: 'border-[var(--status-warn)]/25 bg-[var(--status-warn-bg)] text-[var(--status-warn)]',
+  emerald: 'border-[var(--status-ok)]/25 bg-[var(--status-ok-bg)] text-[var(--status-ok)]',
+  cyan: 'border-[var(--status-info)]/25 bg-[var(--status-info-bg)] text-[var(--status-info)]',
+  indigo: 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-primary)]',
+  zinc: 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]',
 };
 
 function renderItemIcon(icon: CommandItem['icon']) {
   switch (icon) {
     case 'sample':
-      return <Sparkles className="h-3.5 w-3.5 text-amber-500" />;
+      return <Sparkles className="h-3.5 w-3.5 text-[var(--status-warn)]" />;
     case 'platform':
-      return <Layers className="h-3.5 w-3.5 text-indigo-500 dark:text-indigo-400" />;
+      return <Layers className="h-3.5 w-3.5 text-[var(--text-primary)]" />;
     case 'error':
-      return <AlertCircle className="h-3.5 w-3.5 text-rose-500" />;
+      return <AlertCircle className="h-3.5 w-3.5 text-[var(--status-err)]" />;
     case 'warning':
-      return <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />;
+      return <AlertTriangle className="h-3.5 w-3.5 text-[var(--status-warn)]" />;
     case 'info':
-      return <Info className="h-3.5 w-3.5 text-cyan-500" />;
+      return <Info className="h-3.5 w-3.5 text-[var(--status-info)]" />;
     case 'trace':
-      return <Activity className="h-3.5 w-3.5 text-emerald-500" />;
+      return <Activity className="h-3.5 w-3.5 text-[var(--status-ok)]" />;
     case 'diagnostics':
-      return <ShieldAlert className="h-3.5 w-3.5 text-rose-500" />;
+      return <ShieldAlert className="h-3.5 w-3.5 text-[var(--status-err)]" />;
     case 'translator':
-      return <ArrowRightLeft className="h-3.5 w-3.5 text-cyan-500" />;
+      return <ArrowRightLeft className="h-3.5 w-3.5 text-[var(--status-info)]" />;
     case 'theme':
-      return <SunMoon className="h-3.5 w-3.5 text-indigo-500 dark:text-indigo-400" />;
+      return <SunMoon className="h-3.5 w-3.5 text-[var(--text-primary)]" />;
     case 'share':
-      return <Share2 className="h-3.5 w-3.5 text-emerald-500" />;
+      return <Share2 className="h-3.5 w-3.5 text-[var(--status-ok)]" />;
   }
 }
 
@@ -216,7 +218,7 @@ export function CommandPalette({
         id: 'util-theme',
         group: 'Utilities',
         title: 'Toggle Dark / Light Theme',
-        subtitle: 'Switch between obsidian dark and crisp zinc light mode',
+        subtitle: 'Switch between pure OLED dark and pure white light mode',
         badge: 'Theme',
         badgeTone: 'zinc',
         keywords: 'theme dark light mode appearance toggle',
@@ -332,11 +334,13 @@ export function CommandPalette({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, flatOrdered, activeIndex, onClose]);
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh]"
+          className="fixed inset-0 z-[110] flex items-start justify-center px-3 pt-[10vh] sm:px-4 sm:pt-[12vh]"
           role="dialog"
           aria-modal="true"
           aria-label="Command palette"
@@ -348,50 +352,58 @@ export function CommandPalette({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.14 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/45"
+            className="fixed inset-0 bg-black/30 backdrop-blur-[2px] dark:bg-black/60"
           />
 
-          {/* Modal panel */}
+          {/* Modal panel (pure #FFFFFF / #000000 elevated flat) */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: -10 }}
+            initial={{ opacity: 0, scale: 0.97, y: -8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: -6 }}
-            transition={{ type: 'spring', stiffness: 460, damping: 32, mass: 0.8 }}
-            className="lg-modal relative z-10 flex w-full max-w-[580px] flex-col overflow-hidden rounded-2xl"
+            transition={{ type: 'spring', stiffness: 460, damping: 34, mass: 0.8 }}
+            className="lg-modal relative z-10 flex w-full max-w-[580px] flex-col overflow-hidden rounded-2xl bg-white dark:bg-black"
           >
             {/* Search input row */}
-            <div className="flex items-center gap-2.5 border-b border-[var(--rt-border)] px-4 py-3">
-              <Search className="h-4 w-4 shrink-0 text-[var(--rt-subtle)]" />
+            <div className="flex items-center gap-2.5 border-b border-[var(--border-hairline)] px-4 py-3">
+              <Search className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
               <input
                 ref={inputRef}
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search samples, platforms, diagnostics, or actions..."
-                className="w-full bg-transparent text-[13.5px] text-[var(--rt-text)] placeholder:text-[var(--rt-subtle)] focus:outline-none"
+                className="min-w-0 flex-1 bg-transparent text-[13.5px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
                 aria-label="Search commands"
               />
-              <kbd className="shrink-0 rounded border border-[var(--rt-border)] bg-[var(--rt-bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--rt-subtle)]">
+              <kbd className="hidden shrink-0 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10px] text-[var(--text-muted)] sm:inline-flex">
                 ESC
               </kbd>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close command palette"
+                className="rt-btn-secondary inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full sm:hidden"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
             </div>
 
             {/* Grouped list */}
-            <div className="max-h-[380px] overflow-y-auto p-2">
+            <div className="max-h-[380px] overflow-y-auto bg-white p-2 dark:bg-black">
               {grouped.length === 0 ? (
                 <div className="flex flex-col items-center justify-center gap-1.5 py-12 text-center">
-                  <Search className="h-5 w-5 text-[var(--rt-subtle)]" />
-                  <p className="text-[12.5px] font-medium text-[var(--rt-muted)]">
+                  <Search className="h-5 w-5 text-[var(--text-muted)]" />
+                  <p className="text-[12.5px] font-medium text-[var(--text-secondary)]">
                     No matching commands
                   </p>
-                  <p className="text-[11px] text-[var(--rt-subtle)]">
+                  <p className="text-[11px] text-[var(--text-muted)]">
                     Try searching for a platform, sample, or line number.
                   </p>
                 </div>
               ) : (
                 grouped.map(({ group, items }) => (
                   <div key={group} className="mb-2 last:mb-0">
-                    <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.07em] text-[var(--rt-subtle)]">
+                    <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.07em] text-[var(--text-muted)]">
                       {group}
                     </div>
                     <div className="flex flex-col gap-0.5">
@@ -409,28 +421,28 @@ export function CommandPalette({
                               item.run();
                               onClose();
                             }}
-                            className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left transition-colors ${
+                            className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-left transition-[background-color,transform] duration-120 active:scale-[0.98] ${
                               isActive
-                                ? 'bg-[var(--rt-accent-glow)] text-[var(--rt-text)]'
-                                : 'text-[var(--rt-muted)] hover:bg-[var(--rt-panel-elevated)]'
+                                ? 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'
+                                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]'
                             }`}
                           >
                             <div className="flex min-w-0 items-center gap-2.5">
                               <span
-                                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md border ${
+                                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border md:h-7 md:w-7 md:rounded-lg ${
                                   isActive
-                                    ? 'border-[var(--rt-accent-border)] bg-[var(--rt-panel)]'
-                                    : 'border-[var(--rt-border)] bg-[var(--rt-bg-subtle)]'
+                                    ? 'border-[var(--border-strong)] bg-white dark:bg-black'
+                                    : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)]'
                                 }`}
                               >
                                 {renderItemIcon(item.icon)}
                               </span>
                               <div className="min-w-0">
-                                <div className="truncate text-[12.5px] font-medium text-[var(--rt-text)]">
+                                <div className="truncate text-[13px] font-medium text-[var(--text-primary)] md:text-[12.5px]">
                                   {item.title}
                                 </div>
                                 {item.subtitle && (
-                                  <div className="truncate text-[11px] text-[var(--rt-subtle)]">
+                                  <div className="truncate text-[11px] text-[var(--text-muted)]">
                                     {item.subtitle}
                                   </div>
                                 )}
@@ -440,7 +452,7 @@ export function CommandPalette({
                             <div className="flex shrink-0 items-center gap-1.5">
                               {item.badge && (
                                 <span
-                                  className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-medium ${
+                                  className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium ${
                                     BADGE_CLASSES[item.badgeTone ?? 'zinc']
                                   }`}
                                 >
@@ -448,7 +460,7 @@ export function CommandPalette({
                                 </span>
                               )}
                               {isActive && (
-                                <CornerDownLeft className="h-3.5 w-3.5 text-indigo-500 dark:text-indigo-400" />
+                                <CornerDownLeft className="h-3.5 w-3.5 text-[var(--text-primary)]" />
                               )}
                             </div>
                           </button>
@@ -461,34 +473,35 @@ export function CommandPalette({
             </div>
 
             {/* Footer hints */}
-            <div className="flex items-center justify-between border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3.5 py-2 text-[10.5px] text-[var(--text-muted)]">
+            <div className="flex items-center justify-between border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2 text-[10.5px] text-[var(--text-muted)]">
               <div className="flex items-center gap-3">
                 <span className="inline-flex items-center gap-1">
-                  <kbd className="rounded border border-[var(--rt-border)] bg-[var(--rt-panel)] px-1 font-mono text-[9.5px]">
+                  <kbd className="rounded-md border border-[var(--border-hairline)] bg-white px-1 font-mono text-[9.5px] dark:bg-black">
                     ↑↓
                   </kbd>
                   navigate
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <kbd className="rounded border border-[var(--rt-border)] bg-[var(--rt-panel)] px-1 font-mono text-[9.5px]">
+                  <kbd className="rounded-md border border-[var(--border-hairline)] bg-white px-1 font-mono text-[9.5px] dark:bg-black">
                     ↵
                   </kbd>
                   select
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <kbd className="rounded border border-[var(--rt-border)] bg-[var(--rt-panel)] px-1 font-mono text-[9.5px]">
+                  <kbd className="rounded-md border border-[var(--border-hairline)] bg-white px-1 font-mono text-[9.5px] dark:bg-black">
                     esc
                   </kbd>
                   close
                 </span>
               </div>
-              <span className="font-mono text-[10px]">
+              <span className="font-mono text-[10px] tabular-nums">
                 {flatOrdered.length} {flatOrdered.length === 1 ? 'action' : 'actions'}
               </span>
             </div>
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }

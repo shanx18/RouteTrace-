@@ -33,11 +33,39 @@ const MIME_TYPES = {
   '.wasm': 'application/wasm',
 };
 
+const SECURITY_HEADERS = {
+  'Content-Security-Policy': [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "img-src 'self' data: https:",
+    "connect-src 'self'",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; '),
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'X-Frame-Options': 'DENY',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+};
+
+function sendText(res, statusCode, body, extraHeaders = {}) {
+  res.writeHead(statusCode, {
+    ...SECURITY_HEADERS,
+    'Content-Type': 'text/plain; charset=utf-8',
+    ...extraHeaders,
+  });
+  res.end(body);
+}
+
 function sendFile(res, method, filePath, cacheControl) {
   fs.stat(filePath, (statErr, stats) => {
     if (statErr || !stats.isFile()) {
-      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('Not Found');
+      sendText(res, 404, 'Not Found');
       return;
     }
 
@@ -45,10 +73,10 @@ function sendFile(res, method, filePath, cacheControl) {
     const contentType = MIME_TYPES[ext] ?? 'application/octet-stream';
 
     res.writeHead(200, {
+      ...SECURITY_HEADERS,
       'Content-Type': contentType,
       'Content-Length': stats.size,
       'Cache-Control': cacheControl,
-      'X-Content-Type-Options': 'nosniff',
     });
 
     if (method === 'HEAD') {
@@ -59,9 +87,10 @@ function sendFile(res, method, filePath, cacheControl) {
     const stream = fs.createReadStream(filePath);
     stream.on('error', () => {
       if (!res.headersSent) {
-        res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+        sendText(res, 500, 'Internal Server Error');
+        return;
       }
-      res.end('Internal Server Error');
+      res.end();
     });
     stream.pipe(res);
   });
@@ -70,11 +99,7 @@ function sendFile(res, method, filePath, cacheControl) {
 const server = http.createServer((req, res) => {
   const method = req.method ?? 'GET';
   if (method !== 'GET' && method !== 'HEAD') {
-    res.writeHead(405, {
-      'Content-Type': 'text/plain; charset=utf-8',
-      Allow: 'GET, HEAD',
-    });
-    res.end('Method Not Allowed');
+    sendText(res, 405, 'Method Not Allowed', { Allow: 'GET, HEAD' });
     return;
   }
 
@@ -84,8 +109,7 @@ const server = http.createServer((req, res) => {
     const parsed = new URL(rawUrl, 'http://localhost');
     pathname = decodeURIComponent(parsed.pathname);
   } catch {
-    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end('Bad Request');
+    sendText(res, 400, 'Bad Request');
     return;
   }
 
@@ -94,8 +118,7 @@ const server = http.createServer((req, res) => {
   const isInsideDist = candidate === DIST_DIR || candidate.startsWith(DIST_DIR + path.sep);
 
   if (!isInsideDist) {
-    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end('Forbidden');
+    sendText(res, 403, 'Forbidden');
     return;
   }
 
@@ -116,8 +139,7 @@ const server = http.createServer((req, res) => {
   }
 
   if (relativePath.startsWith('assets/')) {
-    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end('Not Found');
+    sendText(res, 404, 'Not Found');
     return;
   }
 

@@ -18,6 +18,7 @@ import { analyzeConfig } from './engine/analyzer';
 import type { Platform } from './engine/types';
 import { DEFAULT_SAMPLE, SAMPLE_CONFIGS, type SampleConfig } from './data/samples';
 import { TopBar } from './components/TopBar';
+import { IntroPage } from './components/IntroPage';
 import { UrlTesterBar } from './components/UrlTesterBar';
 import { CommandPalette, type ActiveTab } from './components/CommandPalette';
 import { ConfigEditor } from './components/ConfigEditor';
@@ -28,6 +29,7 @@ import { HopGraph } from './components/HopGraph';
 import {
   decodeShareState,
   encodeShareState,
+  hasShareHash,
   type SharedState,
 } from './utils/share';
 
@@ -37,18 +39,26 @@ function isValidPlatform(val: unknown): val is Platform {
   return val === 'netlify' || val === 'vercel' || val === 'nextjs' || val === 'nginx';
 }
 
+function hasOwn(obj: object, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(obj, key);
+}
+
 function loadSavedWorkspace(): SharedState | null {
   try {
     const raw = localStorage.getItem(WORKSPACE_STORAGE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<SharedState>;
-    if (
-      parsed &&
-      isValidPlatform(parsed.platform) &&
-      typeof parsed.config === 'string' &&
-      typeof parsed.url === 'string'
-    ) {
-      return { platform: parsed.platform, config: parsed.config, url: parsed.url };
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    if (!hasOwn(parsed, 'platform') || !hasOwn(parsed, 'config') || !hasOwn(parsed, 'url')) {
+      return null;
+    }
+    const record = parsed as Record<string, unknown>;
+    const platform = record.platform;
+    const config = record.config;
+    const url = record.url;
+    if (isValidPlatform(platform) && typeof config === 'string' && typeof url === 'string') {
+      if (!config.trim() && !url.trim()) return null;
+      return { platform, config, url };
     }
     return null;
   } catch {
@@ -68,12 +78,28 @@ function getInitialTheme(): 'dark' | 'light' {
 
 const VALID_PLATFORMS: Platform[] = ['netlify', 'vercel', 'nextjs', 'nginx'];
 
-export function App() {
-  const initialShared = useMemo(() => decodeShareState(window.location.hash), []);
-  const initialSaved = useMemo(() => (initialShared ? null : loadSavedWorkspace()), [initialShared]);
-  const initialState = initialShared ?? initialSaved;
+function pickDefaultTranslatorTarget(source: Platform): Platform {
+  if (source === 'netlify') return 'vercel';
+  return 'netlify';
+}
 
-  const [platform, setPlatform] = useState<Platform>(initialState?.platform ?? 'netlify');
+export function App() {
+  const initialHasShareHash = useMemo(() => hasShareHash(window.location.hash), []);
+  const initialShared = useMemo(
+    () => (initialHasShareHash ? decodeShareState(window.location.hash) : null),
+    [initialHasShareHash],
+  );
+  const initialSaved = useMemo(
+    () => (initialHasShareHash ? null : loadSavedWorkspace()),
+    [initialHasShareHash],
+  );
+  const initialState = initialShared ?? initialSaved;
+  const initialPlatform: Platform = initialState?.platform ?? 'netlify';
+
+  const [view, setView] = useState<'intro' | 'workbench'>(() =>
+    initialHasShareHash ? 'workbench' : 'intro',
+  );
+  const [platform, setPlatform] = useState<Platform>(initialPlatform);
   const [config, setConfig] = useState<string>(initialState?.config ?? '');
   const [testUrl, setTestUrl] = useState<string>(initialState?.url ?? '');
   const [activeSampleId, setActiveSampleId] = useState<string | null>(() => {
@@ -83,7 +109,12 @@ export function App() {
     );
     return matched?.id ?? null;
   });
-  const [activeTab, setActiveTab] = useState<ActiveTab>('trace');
+  const [activeTab, setActiveTab] = useState<ActiveTab>(initialShared?.tab ?? 'trace');
+  const [translatorTarget, setTranslatorTarget] = useState<Platform>(() =>
+    initialShared?.translatorTarget && initialShared.translatorTarget !== initialPlatform
+      ? initialShared.translatorTarget
+      : pickDefaultTranslatorTarget(initialPlatform),
+  );
   const [traceLayout, setTraceLayout] = useState<'both' | 'graph' | 'waterfall'>(() =>
     typeof window !== 'undefined' && window.innerWidth < 768 ? 'graph' : 'both',
   );
@@ -95,17 +126,32 @@ export function App() {
   const [mobilePane, setMobilePane] = useState<'editor' | 'inspector'>('inspector');
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const warnedMalformedHashRef = useRef(false);
 
   // Resizable split pane (percentage width of left editor pane: 40% desktop default)
   const [leftWidth, setLeftWidth] = useState(40);
   const isResizingRef = useRef(false);
   const workspaceRef = useRef<HTMLDivElement | null>(null);
 
+  const clearStaleShareHash = useCallback(() => {
+    if (hasShareHash(window.location.hash)) {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    }
+  }, []);
+
   const showToast = useCallback((message: string) => {
     setToast(message);
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => setToast(null), 2200);
   }, []);
+
+  // Warn once if initial URL contained a malformed #share= / #rt= hash
+  useEffect(() => {
+    if (initialHasShareHash && !initialShared && !warnedMalformedHashRef.current) {
+      warnedMalformedHashRef.current = true;
+      showToast('Invalid or corrupted share link');
+    }
+  }, [initialHasShareHash, initialShared, showToast]);
 
   // Apply theme class to <html>
   useEffect(() => {
@@ -120,8 +166,13 @@ export function App() {
   // Restore #share= / #rt= state when the hash changes in-place
   useEffect(() => {
     const onHashChange = () => {
+      if (!hasShareHash(window.location.hash)) return;
+      setView('workbench');
       const decoded = decodeShareState(window.location.hash);
-      if (!decoded) return;
+      if (!decoded) {
+        showToast('Invalid or corrupted share link');
+        return;
+      }
       setPlatform(decoded.platform);
       setConfig(decoded.config);
       setTestUrl(decoded.url);
@@ -130,6 +181,12 @@ export function App() {
       );
       setActiveSampleId(matched?.id ?? null);
       setHighlightLine(null);
+      setActiveTab(decoded.tab ?? 'trace');
+      setTranslatorTarget(
+        decoded.translatorTarget && decoded.translatorTarget !== decoded.platform
+          ? decoded.translatorTarget
+          : pickDefaultTranslatorTarget(decoded.platform),
+      );
       showToast('Restored shared configuration');
     };
     window.addEventListener('hashchange', onHashChange);
@@ -152,7 +209,7 @@ export function App() {
   // Auto-save active workspace (platform, config, testUrl) only when user has entered content
   useEffect(() => {
     try {
-      if (!config && !testUrl) {
+      if (!config.trim() && !testUrl.trim()) {
         localStorage.removeItem(WORKSPACE_STORAGE_KEY);
         return;
       }
@@ -163,9 +220,10 @@ export function App() {
     }
   }, [platform, config, testUrl]);
 
-  // Global Cmd+K / Ctrl+K shortcut for Command Palette
+  // Global Cmd+K / Ctrl+K shortcut for Command Palette (workbench view only)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (view !== 'workbench') return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setPaletteOpen((prev) => !prev);
@@ -173,7 +231,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [view]);
 
   // Pane drag resizing
   useEffect(() => {
@@ -233,47 +291,87 @@ export function App() {
 
   const handleSelectSample = useCallback(
     (sample: SampleConfig) => {
+      clearStaleShareHash();
       setPlatform(sample.platform);
       setConfig(sample.content);
       setTestUrl(sample.testUrl);
       setActiveSampleId(sample.id);
       setHighlightLine(null);
+      setTranslatorTarget(pickDefaultTranslatorTarget(sample.platform));
       showToast(`Loaded "${sample.label}"`);
     },
-    [showToast],
+    [clearStaleShareHash, showToast],
   );
 
   const handlePlatformChange = useCallback(
     (nextPlatform: Platform) => {
       if (!VALID_PLATFORMS.includes(nextPlatform)) return;
       if (nextPlatform === platform) return;
+      clearStaleShareHash();
       setPlatform(nextPlatform);
       setActiveSampleId(null);
       setHighlightLine(null);
+      if (translatorTarget === nextPlatform) {
+        setTranslatorTarget(pickDefaultTranslatorTarget(nextPlatform));
+      }
     },
-    [platform],
+    [clearStaleShareHash, platform, translatorTarget],
   );
 
-  const handleConfigChange = useCallback((next: string) => {
-    setConfig(next);
-    setActiveSampleId(null);
-  }, []);
+  const handleConfigChange = useCallback(
+    (next: string) => {
+      clearStaleShareHash();
+      setConfig(next);
+      setActiveSampleId(null);
+    },
+    [clearStaleShareHash],
+  );
+
+  const handleTestUrlChange = useCallback(
+    (next: string) => {
+      clearStaleShareHash();
+      setTestUrl(next);
+    },
+    [clearStaleShareHash],
+  );
+
+  const handleTabChange = useCallback(
+    (nextTab: ActiveTab) => {
+      clearStaleShareHash();
+      setActiveTab(nextTab);
+    },
+    [clearStaleShareHash],
+  );
+
+  const handleTranslatorTargetChange = useCallback(
+    (nextTarget: Platform) => {
+      clearStaleShareHash();
+      setTranslatorTarget(nextTarget);
+    },
+    [clearStaleShareHash],
+  );
 
   const handleToggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
   const handleShare = useCallback(async () => {
-    const encoded = encodeShareState({ platform, config, url: testUrl });
+    const encoded = encodeShareState({
+      platform,
+      config,
+      url: testUrl,
+      tab: activeTab,
+      translatorTarget,
+    });
     const shareUrl = `${window.location.origin}${window.location.pathname}#share=${encoded}`;
     window.history.replaceState(null, '', `#share=${encoded}`);
     try {
       await navigator.clipboard.writeText(shareUrl);
-      showToast('Shareable link copied to clipboard');
+      showToast('Shareable link copied');
     } catch {
-      showToast('Share link updated in address bar');
+      showToast('Share link updated');
     }
-  }, [platform, config, testUrl, showToast]);
+  }, [platform, config, testUrl, activeTab, translatorTarget, showToast]);
 
   // Quick-test URL chips are strictly opt-in (shown only when a sample is explicitly active)
   const activeQuickUrls = useMemo(() => {
@@ -281,13 +379,18 @@ export function App() {
     return SAMPLE_CONFIGS.find((s) => s.id === activeSampleId)?.quickUrls ?? [];
   }, [activeSampleId]);
 
-  const handleSubmitUrl = useCallback((submittedUrl: string) => {
-    setTestUrl(submittedUrl);
-    setActiveTab('trace');
-    setMobilePane('inspector');
-  }, []);
+  const handleSubmitUrl = useCallback(
+    (submittedUrl: string) => {
+      clearStaleShareHash();
+      setTestUrl(submittedUrl);
+      setActiveTab('trace');
+      setMobilePane('inspector');
+    },
+    [clearStaleShareHash],
+  );
 
   const handleReset = useCallback(() => {
+    clearStaleShareHash();
     if (activeSampleId) {
       const current = SAMPLE_CONFIGS.find((s) => s.id === activeSampleId);
       if (current) {
@@ -300,15 +403,62 @@ export function App() {
     setActiveSampleId(null);
     setHighlightLine(null);
     showToast('Cleared editor and URL');
-  }, [activeSampleId, handleSelectSample, showToast]);
+  }, [activeSampleId, clearStaleShareHash, handleSelectSample, showToast]);
 
   const handleLoadDefaultSample = useCallback(() => {
     const sample = SAMPLE_CONFIGS.find((s) => s.platform === platform) ?? DEFAULT_SAMPLE;
     handleSelectSample(sample);
   }, [platform, handleSelectSample]);
 
+  const handleOpenWorkbench = useCallback(() => {
+    setView('workbench');
+  }, []);
+
+  const handleTrySample = useCallback(() => {
+    handleSelectSample(DEFAULT_SAMPLE);
+    setActiveTab('trace');
+    setMobilePane('inspector');
+    setView('workbench');
+  }, [handleSelectSample]);
+
+  const handleLogoClick = useCallback(() => {
+    setPaletteOpen(false);
+    setView('intro');
+  }, []);
+
+  const toastOverlay = (
+    <AnimatePresence>
+      {toast && (
+        <motion.div
+          initial={{ opacity: 0, y: 10, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 6, scale: 0.98 }}
+          transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+          className="lg-modal pointer-events-none fixed bottom-5 left-1/2 z-[120] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-[12px] font-medium text-[var(--text-primary)]"
+        >
+          <Check className="h-3.5 w-3.5 shrink-0 text-[var(--status-ok)]" />
+          <span className="truncate">{toast}</span>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+
+  if (view === 'intro') {
+    return (
+      <div className="h-dvh w-full max-w-full overflow-hidden bg-[#FFFFFF] text-[var(--text-primary)] dark:bg-[#000000]">
+        <IntroPage
+          onOpenWorkbench={handleOpenWorkbench}
+          onTrySample={handleTrySample}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+        />
+        {toastOverlay}
+      </div>
+    );
+  }
+
   return (
-    <div className="flex h-dvh w-full max-w-full flex-col overflow-hidden overflow-x-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+    <div className="flex h-dvh w-full max-w-full flex-col overflow-hidden overflow-x-hidden bg-[#FFFFFF] text-[var(--text-primary)] dark:bg-[#000000]">
       <TopBar
         platform={platform}
         onPlatformChange={handlePlatformChange}
@@ -322,6 +472,7 @@ export function App() {
         errorCount={errorCount}
         warningCount={warningCount}
         ruleCount={parseResult.rules.length}
+        onLogoClick={handleLogoClick}
       />
 
       {/* Mobile (<768px) Full-Width Editor | Inspector Segmented Toggle */}
@@ -419,12 +570,12 @@ export function App() {
           <div className="shrink-0 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 sm:px-4 sm:py-3">
             <UrlTesterBar
               url={testUrl}
-              onUrlChange={setTestUrl}
+              onUrlChange={handleTestUrlChange}
               onSubmitUrl={handleSubmitUrl}
               trace={trace}
               hasUrl={hasUrl}
               quickUrls={activeQuickUrls}
-              onResetUrl={hasUrl ? () => setTestUrl('') : undefined}
+              onResetUrl={hasUrl ? () => handleTestUrlChange('') : undefined}
             />
           </div>
 
@@ -444,7 +595,7 @@ export function App() {
                   <button
                     key={tab.id}
                     type="button"
-                    onClick={() => setActiveTab(tab.id)}
+                    onClick={() => handleTabChange(tab.id)}
                     className={`relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[7px] px-3 py-1.5 text-[12px] font-medium whitespace-nowrap transition-colors ${
                       isActive
                         ? 'text-[var(--text-primary)]'
@@ -628,6 +779,8 @@ export function App() {
                     sourceConfig={config}
                     rules={parseResult.rules}
                     theme={theme}
+                    targetPlatform={translatorTarget}
+                    onTargetPlatformChange={handleTranslatorTargetChange}
                   />
                 </motion.div>
               )}
@@ -643,7 +796,7 @@ export function App() {
         samples={SAMPLE_CONFIGS}
         onSelectSample={handleSelectSample}
         onSelectPlatform={handlePlatformChange}
-        onSelectTab={setActiveTab}
+        onSelectTab={handleTabChange}
         onToggleTheme={handleToggleTheme}
         onShare={handleShare}
         onJumpToLine={handleJumpToLine}
@@ -651,20 +804,7 @@ export function App() {
       />
 
       {/* Minimal Toast Notification */}
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            initial={{ opacity: 0, y: 10, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.98 }}
-            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-            className="lg-modal pointer-events-none fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full px-4 py-2 text-[12px] font-medium text-[var(--text-primary)]"
-          >
-            <Check className="h-3.5 w-3.5 text-[var(--status-ok)]" />
-            <span>{toast}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {toastOverlay}
     </div>
   );
 }
