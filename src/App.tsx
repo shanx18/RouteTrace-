@@ -7,6 +7,7 @@ import {
   Code2,
   GitBranch,
   Layers,
+  ListChecks,
   ListTree,
   Search,
   ShieldAlert,
@@ -24,6 +25,7 @@ import { CommandPalette, type ActiveTab } from './components/CommandPalette';
 import { ConfigEditor } from './components/ConfigEditor';
 import { DiagnosticsPanel } from './components/DiagnosticsPanel';
 import { TranslatorView } from './components/TranslatorView';
+import { BatchQAPanel } from './components/BatchQAPanel';
 import { TraceWaterfall } from './components/TraceWaterfall';
 import { HopGraph } from './components/HopGraph';
 import {
@@ -587,6 +589,7 @@ export function App() {
                   { id: 'trace' as const, label: 'Trace & Hops', icon: Activity },
                   { id: 'diagnostics' as const, label: 'Diagnostics', icon: ShieldAlert },
                   { id: 'translator' as const, label: 'Translator', icon: ArrowLeftRight },
+                  { id: 'batch' as const, label: 'Batch QA', icon: ListChecks },
                 ]
               ).map((tab) => {
                 const Icon = tab.icon;
@@ -781,6 +784,22 @@ export function App() {
                     theme={theme}
                     targetPlatform={translatorTarget}
                     onTargetPlatformChange={handleTranslatorTargetChange}
+                  />
+                </motion.div>
+              )}
+
+              {activeTab === 'batch' && (
+                <motion.div
+                  key="batch"
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -3 }}
+                  transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                  className="h-full"
+                >
+                  <BatchQAPanel
+                    rules={parseResult.rules}
+                    onJumpToLine={handleJumpToLine}
                   />
                 </motion.div>
               )}

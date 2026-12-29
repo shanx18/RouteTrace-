@@ -9,6 +9,7 @@ import {
   CornerDownLeft,
   Info,
   Layers,
+  ListChecks,
   Search,
   Share2,
   ShieldAlert,
@@ -19,7 +20,7 @@ import {
 import type { SampleConfig } from '../data/samples';
 import type { Diagnostic, Platform } from '../engine/types';
 
-export type ActiveTab = 'trace' | 'diagnostics' | 'translator';
+export type ActiveTab = 'trace' | 'diagnostics' | 'translator' | 'batch';
 
 export interface CommandPaletteProps {
   isOpen: boolean;
@@ -49,7 +50,7 @@ interface CommandItem {
   badge?: string;
   badgeTone?: 'rose' | 'amber' | 'emerald' | 'cyan' | 'indigo' | 'zinc';
   keywords: string;
-  icon: 'sample' | 'platform' | 'error' | 'warning' | 'info' | 'trace' | 'diagnostics' | 'translator' | 'theme' | 'share';
+  icon: 'sample' | 'platform' | 'error' | 'warning' | 'info' | 'trace' | 'diagnostics' | 'translator' | 'batch' | 'theme' | 'share';
   run: () => void;
 }
 
@@ -88,6 +89,8 @@ function renderItemIcon(icon: CommandItem['icon']) {
       return <ShieldAlert className="h-3.5 w-3.5 text-[var(--status-err)]" />;
     case 'translator':
       return <ArrowRightLeft className="h-3.5 w-3.5 text-[var(--status-info)]" />;
+    case 'batch':
+      return <ListChecks className="h-3.5 w-3.5 text-[var(--text-primary)]" />;
     case 'theme':
       return <SunMoon className="h-3.5 w-3.5 text-[var(--text-primary)]" />;
     case 'share':
@@ -197,6 +200,17 @@ export function CommandPalette({
         keywords: 'view tab translator migrate convert export',
         icon: 'translator',
         run: () => onSelectTab('translator'),
+      },
+      {
+        id: 'tab-batch',
+        group: 'Switch View',
+        title: 'Batch QA',
+        subtitle: 'Test many URLs or CSV lists with filters & safe exports',
+        badge: 'QA',
+        badgeTone: 'zinc',
+        keywords: 'view tab batch qa csv bulk urls export',
+        icon: 'batch',
+        run: () => onSelectTab('batch'),
       },
     ];
 

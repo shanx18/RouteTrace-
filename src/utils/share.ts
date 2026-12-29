@@ -1,7 +1,7 @@
 import LZString from 'lz-string';
 import type { Platform } from '../engine/types';
 
-export type ShareableTab = 'trace' | 'diagnostics' | 'translator';
+export type ShareableTab = 'trace' | 'diagnostics' | 'translator' | 'batch';
 
 export interface SharedState {
   platform: Platform;
@@ -21,7 +21,7 @@ function isValidPlatform(val: unknown): val is Platform {
 }
 
 function isValidTab(val: unknown): val is ShareableTab {
-  return val === 'trace' || val === 'diagnostics' || val === 'translator';
+  return val === 'trace' || val === 'diagnostics' || val === 'translator' || val === 'batch';
 }
 
 function hasOwn(obj: object, key: string): boolean {

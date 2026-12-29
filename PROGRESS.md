@@ -21,8 +21,12 @@ No auto-redeploy to `https://routetrace.cloud.run`; never touch `main`.
   - Tests: `npm test` — **11 test files passed (11), 163 tests passed (163)** (`3.72s`, including new `step2-replay.test.ts` with 13 tests)
   - Build: `npm run build` — **exit 0** (`tsc -b && vite build`, `2071` modules transformed, `8.63s`; `dist/index.html` 2.91 kB, `dist/assets/index-CG_f8J8Z.css` 80.27 kB, `dist/assets/index-C0PvqmfQ.js` 1,334.27 kB)
 
-- [ ] **STEP 3 — Phase 1.3: Batch Test Table** — `[PENDING]`
-  - Multi-URL paste / CSV upload, sortable/filterable results table (loops, chains, catch-all only, passthrough, errors), CSV/JSON report export.
+- [x] **STEP 3 — Phase 1.3: Batch Test Table (`Batch QA` tab)** — `[PASS]`
+  - Added [`src/engine/batch.ts`](src/engine/batch.ts): `parseBatchInput` (plain URLs skipping `#`/blank lines, RFC-4180 CSV with quoted commas/escaped quotes/newlines/header detection, `MAX_BATCH_ROWS = 5000`, `MAX_BATCH_FILE_BYTES = 5 MB`, reserved optional `expectedUrl?`/`expectedStatus?` for STEP 4), `traceBatchRow`, `runBatchTraceChunked` (chunked `setTimeout(0)` runner with `AbortSignal` cancellation & progress callback), `filterBatchRows` + `getBatchFilterCounts` (`all`, `loops`, `chains`, `catch-all`, `passthrough`, `errors`), formula-safe `escapeCsvCell` + `exportBatchCsv` + `exportBatchJson`
+  - Added [`src/components/BatchQAPanel.tsx`](src/components/BatchQAPanel.tsx): pure `#FFFFFF`/`#000000` flat hairline design, local CSV upload (5 MB guard, never uploaded), `Run Batch QA` / `Cancel` + live progress bar, filter pills with counts, horizontally scrollable table with clickable `Line X` jump pills, `Export CSV`/`Export JSON` (`Blob` + `revokeObjectURL`), calm empty state (never auto-loads demos)
+  - Wired `'batch'` tab into `src/App.tsx`, `src/utils/share.ts` (`ShareableTab` + `isValidTab`), and `src/components/CommandPalette.tsx`
+  - Tests: `npm test` — **12 test files passed (12), 173 tests passed (173)** (`3.13s`, including new `step3-batch.test.ts` with 10 tests)
+  - Build: `npm run build` — **exit 0** (`tsc -b && vite build`, `2073` modules transformed, `9.45s`; `dist/index.html` 2.91 kB, `dist/assets/index-B1AYoAkk.css` 82.96 kB, `dist/assets/index-CHaguqY7.js` 1,354.31 kB)
 
 - [ ] **STEP 4 — Phase 1.4: Expected vs Actual** — `[PENDING]`
   - Per-test expected final URL/status with pass/fail migration QA assertions.
