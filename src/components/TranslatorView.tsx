@@ -9,10 +9,18 @@ import {
   Copy,
   Download,
   FileCode2,
+  Upload,
 } from 'lucide-react';
 import type { Platform, RouteRule } from '../engine/types';
 import { PLATFORM_META } from '../engine/parsers';
 import { translateConfig } from '../engine/translator';
+import {
+  EXTENDED_FORMAT_META,
+  parseExtendedFormat,
+  translateWithCanonicalAst,
+  type AnyFormat,
+  type ExtendedFormat,
+} from '../engine/canonicalAst';
 
 export interface TranslatorViewProps {
   sourcePlatform: Platform;
@@ -24,6 +32,12 @@ export interface TranslatorViewProps {
 }
 
 const ALL_PLATFORMS: Platform[] = ['netlify', 'vercel', 'nextjs', 'nginx'];
+const EXTENDED_FORMATS: ExtendedFormat[] = [
+  'htaccess',
+  'cloudflare-csv',
+  'shopify-csv',
+  'wordpress-csv',
+];
 
 function pickDefaultTarget(source: Platform): Platform {
   if (source === 'netlify') return 'vercel';
@@ -141,20 +155,53 @@ export function TranslatorView({
   const [copied, setCopied] = useState(false);
   const [notesOpen, setNotesOpen] = useState(true);
   const [showSource, setShowSource] = useState(false);
+  const [extendedTarget, setExtendedTarget] = useState<ExtendedFormat | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importFormat, setImportFormat] = useState<ExtendedFormat>('htaccess');
+  const [importText, setImportText] = useState('');
 
   useEffect(() => {
-    if (targetPlatform === sourcePlatform) {
+    if (!extendedTarget && targetPlatform === sourcePlatform) {
       setTargetPlatform(pickDefaultTarget(sourcePlatform));
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sourcePlatform, targetPlatform]);
+  }, [sourcePlatform, targetPlatform, extendedTarget]);
 
-  const translation = useMemo(
-    () => translateConfig(rules, sourcePlatform, targetPlatform),
-    [rules, sourcePlatform, targetPlatform],
-  );
+  const importedResult = useMemo(() => {
+    if (!importOpen || !importText.trim()) return null;
+    return parseExtendedFormat(importFormat, importText);
+  }, [importOpen, importFormat, importText]);
 
-  const sourceLines = useMemo(() => sourceConfig.split('\n'), [sourceConfig]);
+  const activeSourceFormat: AnyFormat = importedResult ? importFormat : sourcePlatform;
+  const activeTargetFormat: AnyFormat = extendedTarget ?? targetPlatform;
+  const activeRuleCount = importedResult ? importedResult.ast.length : rules.length;
+
+  const translation = useMemo(() => {
+    if (importedResult) {
+      const res = translateWithCanonicalAst(
+        importFormat,
+        importedResult.ast,
+        activeTargetFormat,
+      );
+      return {
+        output: res.output,
+        notes: [...importedResult.notes, ...res.notes],
+        lossyCount: res.lossyCount + importedResult.errors.length,
+      };
+    }
+    if (extendedTarget) {
+      const res = translateWithCanonicalAst(sourcePlatform, rules, extendedTarget);
+      return {
+        output: res.output,
+        notes: res.notes,
+        lossyCount: res.lossyCount,
+      };
+    }
+    return translateConfig(rules, sourcePlatform, targetPlatform);
+  }, [importedResult, importFormat, activeTargetFormat, extendedTarget, sourcePlatform, rules, targetPlatform]);
+
+  const activeSourceText = importedResult ? importText : sourceConfig;
+  const sourceLines = useMemo(() => activeSourceText.split('\n'), [activeSourceText]);
   const targetLines = useMemo(() => translation.output.split('\n'), [translation.output]);
 
   const targetDiffFlags = useMemo(() => {
@@ -172,8 +219,12 @@ export function TranslatorView({
     });
   }, [sourceLines, targetLines]);
 
-  const sourceMeta = PLATFORM_META[sourcePlatform];
-  const targetMeta = PLATFORM_META[targetPlatform];
+  const sourceMeta = importedResult
+    ? EXTENDED_FORMAT_META[importFormat]
+    : PLATFORM_META[sourcePlatform];
+  const targetMeta = extendedTarget
+    ? EXTENDED_FORMAT_META[extendedTarget]
+    : PLATFORM_META[targetPlatform];
 
   const handleCopy = async () => {
     try {
@@ -193,7 +244,10 @@ export function TranslatorView({
   };
 
   const handleDownload = () => {
-    const blob = new Blob([translation.output], { type: 'text/plain;charset=utf-8' });
+    const mimeType = extendedTarget
+      ? EXTENDED_FORMAT_META[extendedTarget].mimeType
+      : 'text/plain;charset=utf-8';
+    const blob = new Blob([translation.output], { type: mimeType });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -210,46 +264,142 @@ export function TranslatorView({
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
       {/* Target Platform Selector Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="text-[12px] font-medium text-[var(--text-secondary)]">
-            Translate to
+      <div className="flex flex-col gap-2.5 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="text-[12px] font-medium text-[var(--text-secondary)]">
+              Translate to
+            </span>
+            <div className="flex flex-nowrap items-center gap-0.5 overflow-x-auto rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {ALL_PLATFORMS.map((p) => {
+                const meta = PLATFORM_META[p];
+                const isSource = !importedResult && p === sourcePlatform;
+                const isSelected = !extendedTarget && p === targetPlatform;
+                return (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => {
+                      setExtendedTarget(null);
+                      setTargetPlatform(p);
+                    }}
+                    className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[12px] font-medium transition-all duration-150 active:scale-[0.98] md:h-[28px] ${
+                      isSelected
+                        ? 'lg-active-lens text-[var(--text-primary)]'
+                        : 'border border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <span>{meta.shortLabel}</span>
+                    {isSource && (
+                      <span className="rounded-full bg-[var(--brand-primary-tint)] px-1.5 font-mono text-[9.5px] uppercase text-[var(--text-muted)]">
+                        src
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-import-extra-toggle
+              onClick={() => setImportOpen((prev) => !prev)}
+              className="rt-btn-secondary inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[11.5px] font-medium active:scale-[0.98]"
+            >
+              <Upload className="h-3 w-3" />
+              <span>{importOpen ? 'Close Import' : 'Import Extra Format'}</span>
+            </button>
+            <div className="flex items-center gap-1.5 font-mono text-[11px] text-[var(--text-muted)]">
+              <span>{sourceMeta.filename}</span>
+              <ArrowRight className="h-3 w-3 text-[var(--text-secondary)]" />
+              <span className="font-medium text-[var(--text-primary)]">
+                {targetMeta.filename}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* More Formats Row */}
+        <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-hairline)] pt-2">
+          <span className="text-[11px] font-medium text-[var(--text-muted)]">
+            More Formats
           </span>
-          <div className="flex flex-nowrap items-center gap-0.5 overflow-x-auto rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {ALL_PLATFORMS.map((p) => {
-              const meta = PLATFORM_META[p];
-              const isSource = p === sourcePlatform;
-              const isSelected = p === targetPlatform;
+          <div className="flex flex-nowrap items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {EXTENDED_FORMATS.map((fmt) => {
+              const meta = EXTENDED_FORMAT_META[fmt];
+              const isSelected = extendedTarget === fmt;
               return (
                 <button
-                  key={p}
+                  key={fmt}
                   type="button"
-                  onClick={() => setTargetPlatform(p)}
-                  className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[12px] font-medium transition-all duration-150 active:scale-[0.98] md:h-[28px] ${
+                  data-extended-target={fmt}
+                  onClick={() => setExtendedTarget(fmt)}
+                  className={`inline-flex h-8 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full border px-2.5 text-[11px] font-medium transition-all duration-150 active:scale-[0.98] md:h-7 ${
                     isSelected
-                      ? 'lg-active-lens text-[var(--text-primary)]'
-                      : 'border border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-canvas)]'
+                      : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                   }`}
                 >
-                  <span>{meta.shortLabel}</span>
-                  {isSource && (
-                    <span className="rounded-full bg-[var(--brand-primary-tint)] px-1.5 font-mono text-[9.5px] uppercase text-[var(--text-muted)]">
-                      src
-                    </span>
-                  )}
+                  {meta.shortLabel}
                 </button>
               );
             })}
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 font-mono text-[11px] text-[var(--text-muted)]">
-          <span>{sourceMeta.filename}</span>
-          <ArrowRight className="h-3 w-3 text-[var(--text-secondary)]" />
-          <span className="font-medium text-[var(--text-primary)]">
-            {targetMeta.filename}
-          </span>
-        </div>
+        {/* Collapsible Import Extra Format -> Convert drawer */}
+        {importOpen && (
+          <div
+            data-import-extra-drawer
+            className="flex min-w-0 flex-col gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-nowrap items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {EXTENDED_FORMATS.map((fmt) => (
+                  <button
+                    key={fmt}
+                    type="button"
+                    onClick={() => setImportFormat(fmt)}
+                    className={`inline-flex h-7 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full border px-2.5 text-[11px] font-medium transition-colors ${
+                      importFormat === fmt
+                        ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-canvas)]'
+                        : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {EXTENDED_FORMAT_META[fmt].shortLabel}
+                  </button>
+                ))}
+              </div>
+              {importText && (
+                <button
+                  type="button"
+                  onClick={() => setImportText('')}
+                  className="text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                >
+                  Clear import
+                </button>
+              )}
+            </div>
+            <textarea
+              data-import-extra-textarea
+              value={importText}
+              onChange={(e) => setImportText(e.target.value)}
+              placeholder={`Paste ${EXTENDED_FORMAT_META[importFormat].label} content to convert via Canonical AST...`}
+              rows={4}
+              spellCheck={false}
+              className="w-full min-w-0 resize-y rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
+            />
+            {importedResult && importedResult.errors.length > 0 && (
+              <p className="font-mono text-[11px] text-[var(--status-err)]">
+                {importedResult.errors.length} parse{' '}
+                {importedResult.errors.length === 1 ? 'error' : 'errors'}: Line{' '}
+                {importedResult.errors[0].line} — {importedResult.errors[0].message}
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Migration Fidelity Banner */}
@@ -268,9 +418,12 @@ export function TranslatorView({
               <CheckCircle2 className="h-4 w-4 text-[var(--status-ok)]" />
             )}
             <span className="text-[12.5px] font-medium text-[var(--text-primary)]">
-              <span className="font-mono font-semibold tabular-nums">{rules.length}</span>{' '}
-              {rules.length === 1 ? 'rule' : 'rules'} translated from{' '}
-              <span className="font-semibold">{sourceMeta.label}</span> to{' '}
+              <span className="font-mono font-semibold tabular-nums">{activeRuleCount}</span>{' '}
+              {activeRuleCount === 1 ? 'rule' : 'rules'} translated from{' '}
+              <span className="font-semibold">
+                {importedResult ? EXTENDED_FORMAT_META[activeSourceFormat as ExtendedFormat].label : sourceMeta.label}
+              </span>{' '}
+              to{' '}
               <span className="font-semibold">{targetMeta.label}</span>
             </span>
 

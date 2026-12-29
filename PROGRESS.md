@@ -55,8 +55,11 @@ No auto-redeploy to `https://routetrace.cloud.run`; never touch `main`.
   - Tests: `npm test` — **16 test files passed (16), 203 tests passed (203)** (`4.49s`, including new `step7-probe.test.ts` with 9 tests + `probe.d.ts`)
   - Build: `npm run build` — **exit 0** (`tsc -b && vite build`, `2078` modules transformed, `11.69s`; `dist/index.html` 2.91 kB, `dist/assets/index-B0TyHoYO.css` 86.12 kB, `dist/assets/index-CWAM2nmt.js` 1,411.05 kB)
 
-- [ ] **STEP 8 — Phase 4: Extra Formats** — `[PENDING]`
-  - Apache `.htaccess`, Cloudflare Pages / Bulk Redirects, Shopify CSV, WordPress Redirection CSV on the canonical rule model with line-numbered lossy-conversion notes.
+- [x] **STEP 8 — Phase 4: Extra Formats (Canonical Rule AST)** — `[PASS]`
+  - Added [`src/engine/canonicalAst.ts`](src/engine/canonicalAst.ts): `CanonicalRule` AST, `rulesToCanonicalAst`, `canonicalAstToRules`, `parseExtendedFormat`, `translateWithCanonicalAst`, and pure zero-dependency parsers + serializers for Apache `.htaccess` (`Redirect`, `RedirectMatch`, `RewriteCond`, `RewriteRule`), Cloudflare Bulk Redirects CSV, Shopify CSV, and WordPress Redirection CSV. Reuses formula-safe `escapeCsvCell` on all CSV exports, emits line-numbered lossy-conversion notes (`Line X:`), delegates core↔core to `translateConfig`, and preserves Next.js `308`/`307` accuracy.
+  - Updated [`src/components/TranslatorView.tsx`](src/components/TranslatorView.tsx): added opt-in `More Formats` target selector row + collapsible `Import Extra Format` drawer (core 4 platforms, top tab bar, and `#share=` schema untouched).
+  - Tests: `npm test` — **17 test files passed (17), 209 tests passed (209)** (`4.71s`, including new `step8-formats.test.ts` with 6 tests)
+  - Build: `npm run build` — **exit 0** (`tsc -b && vite build`, `2079` modules transformed, `9.43s`; `dist/index.html` 2.91 kB, `dist/assets/index-qebzGvZB.css` 86.17 kB, `dist/assets/index-BxnO1PHQ.js` 1,426.70 kB)
 
 - [ ] **STEP 9 — Final Polish, Full QA & Handoff Summary** — `[PENDING]`
   - Full regression verification across themes, mobile viewports (`360px`–`430px`), desktop viewports, empty-load and `#share=` invariants, docs/progress wrap-up (no auto-redeploy).
