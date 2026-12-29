@@ -61,5 +61,18 @@ No auto-redeploy to `https://routetrace.cloud.run`; never touch `main`.
   - Tests: `npm test` — **17 test files passed (17), 209 tests passed (209)** (`4.71s`, including new `step8-formats.test.ts` with 6 tests)
   - Build: `npm run build` — **exit 0** (`tsc -b && vite build`, `2079` modules transformed, `9.43s`; `dist/index.html` 2.91 kB, `dist/assets/index-qebzGvZB.css` 86.17 kB, `dist/assets/index-BxnO1PHQ.js` 1,426.70 kB)
 
-- [ ] **STEP 9 — Final Polish, Full QA & Handoff Summary** — `[PENDING]`
-  - Full regression verification across themes, mobile viewports (`360px`–`430px`), desktop viewports, empty-load and `#share=` invariants, docs/progress wrap-up (no auto-redeploy).
+- [x] **STEP 9 — Phase 5: Tier Architecture Hooks, `ROADMAP_TIERS.md` & Final Polish** — `[PASS]`
+  - Added [`src/engine/entitlements.ts`](src/engine/entitlements.ts): pure zero-UI `PlanTier` (`free | pro | agency`), `FeatureKey`, `TIER_CATALOG`, and `canUseFeature(feature, ctx?)` with default open policy (`enforceTiers: false` — ALL current client features are 100% free and unlocked; zero paywalls, login screens, or hardcoded secrets).
+  - Added [`ROADMAP_TIERS.md`](ROADMAP_TIERS.md) documenting the Free / Pro / Agency roadmap, entitlement architecture hooks, and server-side future billing integration path.
+  - Folded in 3 verifier polish notes:
+    1. [`probe.mjs`](probe.mjs): blocks deprecated IPv4-compatible IPv6 (`::0.0.0.0/96`, e.g. `::127.0.0.1`, `::7f00:1`).
+    2. [`src/components/LiveProbePanel.tsx`](src/components/LiveProbePanel.tsx): uses `prevInitialUrlRef` so clearing input never snaps back while `initialUrl` is unchanged.
+    3. [`src/components/TranslatorView.tsx`](src/components/TranslatorView.tsx): appends line-numbered `importedResult.errors` messages to `notes` so `lossyCount` and visible notes always agree.
+  - Syntax check: `node --check server.mjs probe.mjs` — **exit 0**
+  - Tests: `npm test` — **18 test files passed (18), 212 tests passed (212)** (`6.39s`, including new `step9-tiers.test.ts` with 3 tests)
+  - Build: `npm run build` — **exit 0** (`tsc -b && vite build`, `2079` modules transformed, `9.30s`; `dist/index.html` 2.91 kB, `dist/assets/index-qebzGvZB.css` 86.17 kB, `dist/assets/index-B7wR6Zdn.js` 1,426.79 kB)
+
+---
+
+**All 9 roadmap steps (`STEP 1` – `STEP 9`) are `[PASS]` on branch `preview/steps-1-9`.**
+`main` untouched; zero auto-redeploys to `https://routetrace.cloud.run`.

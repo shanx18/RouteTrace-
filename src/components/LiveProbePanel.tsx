@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
@@ -51,13 +51,17 @@ export function LiveProbePanel({ rules, initialUrl = '' }: LiveProbePanelProps) 
   const [liveResult, setLiveResult] = useState<ProbeResult | null>(null);
   const [serverUnavailable, setServerUnavailable] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const prevInitialUrlRef = useRef(initialUrl);
 
-  // Sync only when user types a URL in the top tester bar and hasn't edited locally
+  // Sync only when initialUrl prop itself changes so clearing input never snaps back
   useEffect(() => {
-    if (initialUrl && !urlInput) {
-      setUrlInput(initialUrl);
+    if (prevInitialUrlRef.current !== initialUrl) {
+      prevInitialUrlRef.current = initialUrl;
+      if (initialUrl) {
+        setUrlInput(initialUrl);
+      }
     }
-  }, [initialUrl, urlInput]);
+  }, [initialUrl]);
 
   const localTrace = useMemo(() => {
     const trimmed = urlInput.trim();

@@ -185,7 +185,11 @@ export function TranslatorView({
       );
       return {
         output: res.output,
-        notes: [...importedResult.notes, ...res.notes],
+        notes: [
+          ...importedResult.errors.map((err) => `Line ${err.line}: ${err.message}`),
+          ...importedResult.notes,
+          ...res.notes,
+        ],
         lossyCount: res.lossyCount + importedResult.errors.length,
       };
     }

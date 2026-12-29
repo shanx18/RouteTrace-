@@ -145,6 +145,11 @@ export function isBlockedIp(rawIp) {
     h[4] === 0 && h[5] === 0 && h[6] === 0 && h[7] === 1;
   if (isLoopback) return true; // ::1
 
+  // Deprecated IPv4-compatible IPv6 (::0.0.0.0/96, e.g. ::127.0.0.1, ::7f00:1)
+  const isV4Compat =
+    h[0] === 0 && h[1] === 0 && h[2] === 0 && h[3] === 0 && h[4] === 0 && h[5] === 0;
+  if (isV4Compat) return true;
+
   if ((h[0] & 0xfe00) === 0xfc00) return true; // fc00::/7 (ULA)
   if ((h[0] & 0xffc0) === 0xfe80) return true; // fe80::/10 (link-local)
   if ((h[0] & 0xff00) === 0xff00) return true; // ff00::/8 (multicast)
