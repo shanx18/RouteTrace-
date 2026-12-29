@@ -6,16 +6,22 @@ import {
   ArrowUpRight,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Code2,
   CornerDownRight,
   ExternalLink,
   GitCommitHorizontal,
   Info,
+  Pause,
+  Play,
   Repeat,
+  RotateCcw,
   ShieldAlert,
   Sparkles,
   Zap,
 } from 'lucide-react';
+import { buildReplaySteps, type ReplayStep } from '../engine/replay';
 import type {
   NearMatchEntry,
   NearMatchReason,
@@ -130,6 +136,72 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
     [trace],
   );
 
+  const replaySteps = useMemo(() => buildReplaySteps(trace), [trace]);
+  const [replayOpen, setReplayOpen] = useState(true);
+  const [replayIndex, setReplayIndex] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [hasStepped, setHasStepped] = useState(false);
+
+  // Reset replay cleanly whenever the trace changes (new URL or config)
+  useEffect(() => {
+    setReplayIndex(0);
+    setIsPlaying(false);
+    setHasStepped(false);
+  }, [animationKey]);
+
+  // Auto-advance playback with guaranteed interval cleanup & pause at final step
+  useEffect(() => {
+    if (!isPlaying) return;
+    if (replaySteps.length <= 1 || replayIndex >= replaySteps.length - 1) {
+      setIsPlaying(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const next = Math.min(replayIndex + 1, replaySteps.length - 1);
+      setReplayIndex(next);
+      if (next >= replaySteps.length - 1) {
+        setIsPlaying(false);
+      }
+    }, 1150);
+    return () => window.clearTimeout(timer);
+  }, [isPlaying, replayIndex, replaySteps.length]);
+
+  const handleTogglePlay = () => {
+    if (replaySteps.length === 0) return;
+    setReplayOpen(true);
+    setHasStepped(true);
+    if (isPlaying) {
+      setIsPlaying(false);
+      return;
+    }
+    if (replayIndex >= replaySteps.length - 1) {
+      setReplayIndex(0);
+    }
+    if (replaySteps.length > 1) {
+      setIsPlaying(true);
+    }
+  };
+
+  const handlePrevStep = () => {
+    setIsPlaying(false);
+    setReplayOpen(true);
+    setHasStepped(true);
+    setReplayIndex((prev) => Math.max(0, prev - 1));
+  };
+
+  const handleNextStep = () => {
+    setIsPlaying(false);
+    setReplayOpen(true);
+    setHasStepped(true);
+    setReplayIndex((prev) => Math.min(replaySteps.length - 1, prev + 1));
+  };
+
+  const handleResetReplay = () => {
+    setIsPlaying(false);
+    setHasStepped(false);
+    setReplayIndex(0);
+  };
+
   const externalHost = useMemo(
     () => (trace.outcome === 'external-redirect' ? extractHost(trace.finalUrl) : null),
     [trace.outcome, trace.finalUrl],
@@ -139,6 +211,8 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
     trace.outcome === 'final-match' &&
     trace.finalStatus === 200 &&
     trace.hops.some((h) => h.kind === 'rewrite');
+
+  const activeHighlightIndex = hasStepped || isPlaying ? replayIndex : -1;
 
   return (
     <div className="flex min-w-0 max-w-full flex-col gap-4">
@@ -162,6 +236,22 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
         </div>
       )}
 
+      {/* Collapsible Redirect Replay Playback Strip */}
+      {replaySteps.length > 0 && (
+        <RedirectReplayStrip
+          steps={replaySteps}
+          activeIndex={replayIndex}
+          isOpen={replayOpen}
+          isPlaying={isPlaying}
+          onToggleOpen={() => setReplayOpen((prev) => !prev)}
+          onTogglePlay={handleTogglePlay}
+          onPrev={handlePrevStep}
+          onNext={handleNextStep}
+          onReset={handleResetReplay}
+          onJumpToLine={onJumpToLine}
+        />
+      )}
+
       {/* Waterfall Steps Timeline */}
       {trace.hops.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-6 py-10 text-center">
@@ -178,6 +268,7 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
           {trace.hops.map((hop, index) => {
             const tone = getHopTone(hop);
             const isLast = index === trace.hops.length - 1;
+            const isReplayActive = activeHighlightIndex === index;
             const stepLabel = getStepLabel(hop, index, trace.hops.length);
             const statusLabel = getStatusLabel(hop);
             const paramEntries = Object.entries(hop.params);
@@ -209,7 +300,7 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
                   <div
                     className={`relative z-10 h-3 w-3 shrink-0 rounded-full ring-4 ${TONE_DOT[tone]} ${
                       hop.kind === 'loop-detected' ? 'animate-pulse' : ''
-                    }`}
+                    } ${isReplayActive ? 'scale-110' : ''}`}
                   />
                   {/* Bottom connector segment */}
                   {!isLast && (
@@ -221,9 +312,12 @@ export function TraceWaterfall({ trace, onJumpToLine }: TraceWaterfallProps) {
 
                 {/* Hop Card */}
                 <div
-                  className={`group mb-3 min-w-0 flex-1 overflow-hidden rounded-2xl border border-[var(--border-hairline)] border-l-[3px] bg-[var(--bg-canvas)] p-3.5 transition-colors hover:border-[var(--border-strong)] ${TONE_CARD_ACCENT[tone]} ${
-                    isLast ? 'mb-0' : ''
-                  }`}
+                  data-replay-active={isReplayActive ? 'true' : undefined}
+                  className={`group mb-3 min-w-0 flex-1 overflow-hidden rounded-2xl border border-l-[3px] bg-[var(--bg-canvas)] p-3.5 transition-all duration-150 ${
+                    isReplayActive
+                      ? 'border-[var(--brand-primary)] ring-2 ring-[var(--brand-primary)]/35'
+                      : 'border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
+                  } ${TONE_CARD_ACCENT[tone]} ${isLast ? 'mb-0' : ''}`}
                 >
                   {/* Card Header */}
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -983,3 +1077,193 @@ function NearMatchRow({ entry, isExpanded, onToggle, onJumpToLine }: NearMatchRo
     </div>
   );
 }
+
+interface RedirectReplayStripProps {
+  steps: ReplayStep[];
+  activeIndex: number;
+  isOpen: boolean;
+  isPlaying: boolean;
+  onToggleOpen: () => void;
+  onTogglePlay: () => void;
+  onPrev: () => void;
+  onNext: () => void;
+  onReset: () => void;
+  onJumpToLine: (line: number) => void;
+}
+
+function getReplayBadgeClass(badge: string): string {
+  const lower = badge.toLowerCase();
+  if (lower === 'loop' || lower === 'max hops') return TONE_BADGE.rose;
+  if (lower === 'catch-all' || lower === 'hash ignored' || lower === 'scheme normalized') {
+    return TONE_BADGE.amber;
+  }
+  if (lower === 'query preserved' || lower === 'external' || lower === 'proxy') {
+    return TONE_BADGE.cyan;
+  }
+  if (lower === 'passthrough') return TONE_BADGE.emerald;
+  return TONE_BADGE.zinc;
+}
+
+function RedirectReplayStrip({
+  steps,
+  activeIndex,
+  isOpen,
+  isPlaying,
+  onToggleOpen,
+  onTogglePlay,
+  onPrev,
+  onNext,
+  onReset,
+  onJumpToLine,
+}: RedirectReplayStripProps) {
+  const safeIndex = Math.min(Math.max(0, activeIndex), steps.length - 1);
+  const current = steps[safeIndex];
+  const atStart = safeIndex === 0;
+  const atEnd = safeIndex >= steps.length - 1;
+
+  return (
+    <section
+      data-replay-section
+      className="min-w-0 max-w-full overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
+    >
+      <button
+        type="button"
+        data-replay-toggle
+        aria-expanded={isOpen}
+        onClick={onToggleOpen}
+        className="flex min-h-[44px] w-full min-w-0 cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--bg-subtle)] active:scale-[0.995]"
+      >
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 sm:gap-2">
+          <span className="text-xs font-semibold tracking-tight text-[var(--text-primary)] sm:text-[13px]">
+            Redirect Replay
+          </span>
+          <span
+            data-replay-step-indicator
+            className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10px] font-medium tabular-nums text-[var(--text-secondary)]"
+          >
+            Step {safeIndex + 1} / {steps.length}
+          </span>
+        </div>
+        <ChevronDown
+          className={`h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform duration-200 ${
+            isOpen ? 'rotate-180' : ''
+          }`}
+        />
+      </button>
+
+      <AnimatePresence initial={false}>
+        {isOpen && current && (
+          <motion.div
+            key="replay-body"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden border-t border-[var(--border-hairline)]"
+          >
+            <div className="flex min-w-0 flex-col gap-3 p-3.5">
+              {/* Playback Controls */}
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-replay-play
+                    disabled={steps.length <= 1 && !isPlaying}
+                    onClick={onTogglePlay}
+                    aria-label={isPlaying ? 'Pause redirect replay' : 'Play redirect replay'}
+                    className="rt-btn-primary inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 sm:h-8"
+                  >
+                    {isPlaying ? (
+                      <>
+                        <Pause className="h-3.5 w-3.5" />
+                        <span>Pause</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="h-3.5 w-3.5" />
+                        <span>Play</span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    data-replay-prev
+                    disabled={atStart}
+                    onClick={onPrev}
+                    aria-label="Previous step"
+                    className="rt-btn-secondary inline-flex h-9 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 sm:h-8"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                    <span>Prev</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-replay-next
+                    disabled={atEnd}
+                    onClick={onNext}
+                    aria-label="Next step"
+                    className="rt-btn-secondary inline-flex h-9 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 sm:h-8"
+                  >
+                    <span>Next</span>
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+
+                  <button
+                    type="button"
+                    data-replay-reset
+                    onClick={onReset}
+                    aria-label="Reset replay"
+                    className="rt-btn-secondary inline-flex h-9 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-all duration-150 active:scale-[0.98] sm:h-8"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>Reset</span>
+                  </button>
+                </div>
+
+                {current.line !== null && (
+                  <button
+                    type="button"
+                    data-replay-line-jump
+                    onClick={() => onJumpToLine(current.line!)}
+                    className="rt-btn-secondary inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full px-2.5 font-mono text-[11px] font-medium tabular-nums sm:h-7"
+                    title={`Jump to line ${current.line} in config editor`}
+                  >
+                    <Code2 className="h-3 w-3 opacity-70" />
+                    <span>Line {current.line}</span>
+                    <ArrowUpRight className="h-3 w-3 opacity-60" />
+                  </button>
+                )}
+              </div>
+
+              {/* Current Step Narration */}
+              <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3">
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                  <span className="text-xs font-semibold tracking-tight text-[var(--text-primary)]">
+                    {current.title}
+                  </span>
+                  {current.badges.map((badge) => (
+                    <span
+                      key={badge}
+                      className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold leading-tight ${getReplayBadgeClass(badge)}`}
+                    >
+                      {badge}
+                    </span>
+                  ))}
+                </div>
+                <p
+                  data-replay-explanation
+                  className="min-w-0 text-xs leading-relaxed text-[var(--text-secondary)] [overflow-wrap:anywhere]"
+                >
+                  {current.explanation}
+                </p>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </section>
+  );
+}
+

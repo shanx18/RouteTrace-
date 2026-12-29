@@ -14,8 +14,12 @@ No auto-redeploy to `https://routetrace.cloud.run`; never touch `main`.
   - Build: `npm run build` — **exit 0** (`tsc -b && vite build`, `2070` modules transformed, `9.70s`; `dist/index.html` 2.91 kB, `dist/assets/index-CA3qK7kI.css` 79.29 kB, `dist/assets/index-DfgsNqRe.js` 1,324.26 kB; standard Vite >500 kB chunk warning only)
   - Note: STEP 2's partial `resultType` / `matchedRule` / `nearMatches` engine, UI, and `sprint1-why.test.ts` (23 tests) code is already present in the working tree and checkpointed here; STEP 2 will finish **Redirect Replay** + full verification next.
 
-- [ ] **STEP 2 — Phase 1.1: "Why did this URL go here?" + Redirect Replay** — `[PENDING]`
-  - Finish Redirect Replay (step-by-step replay narrative + smallest fix suggestion + before/after trace preview) on top of the existing `resultType` / `matchedRule` / `nearMatches` implementation and verify end-to-end.
+- [x] **STEP 2 — Phase 1.1: "Why did this URL go here?" + Redirect Replay** — `[PASS]`
+  - Existing `resultType` / `matchedRule` / `nearMatches` (all 7 reasons) + collapsible `[data-why-section]` verified intact (`sprint1-why.test.ts`: 23 tests)
+  - Added standalone [`buildReplaySteps`](src/engine/replay.ts) helper returning `ReplayStep[]` (step-by-step plain-English narration, clickable line ref, badges for `Scheme normalized`, `Hash ignored`, `Loop`, `Max hops`, `Passthrough`, `External`, `Proxy`, `Catch-all`, `Forced !`, `Query preserved`; avoids mislabeling exact Netlify/Vercel/Next.js `/` rules as catch-all while treating Nginx `location /` as catch-all)
+  - Integrated collapsible **Redirect Replay** strip (`data-replay-section`) inside `TraceWaterfall.tsx` with `Play/Pause`, `Prev`, `Next`, `Reset`, `Step X / Y`, clickable `Line X` jump, semantic active hop card ring highlight (`data-replay-active="true"`), auto-reset on trace change, auto-pause at final step, and guaranteed timer cleanup on unmount
+  - Tests: `npm test` — **11 test files passed (11), 163 tests passed (163)** (`3.72s`, including new `step2-replay.test.ts` with 13 tests)
+  - Build: `npm run build` — **exit 0** (`tsc -b && vite build`, `2071` modules transformed, `8.63s`; `dist/index.html` 2.91 kB, `dist/assets/index-CG_f8J8Z.css` 80.27 kB, `dist/assets/index-C0PvqmfQ.js` 1,334.27 kB)
 
 - [ ] **STEP 3 — Phase 1.3: Batch Test Table** — `[PENDING]`
   - Multi-URL paste / CSV upload, sortable/filterable results table (loops, chains, catch-all only, passthrough, errors), CSV/JSON report export.
