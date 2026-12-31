@@ -158,8 +158,18 @@ function parseCsvRows(raw: string): Array<{ line: number; cells: string[] }> {
           inQuotes = false;
         }
       } else {
-        if (ch === '\n') lineNum++;
-        cell += ch;
+        if (ch === '\r') {
+          if (cleaned[i + 1] === '\n') {
+            cell += '\r\n';
+            i++;
+          } else {
+            cell += ch;
+          }
+          lineNum++;
+        } else {
+          if (ch === '\n') lineNum++;
+          cell += ch;
+        }
       }
       continue;
     }
@@ -249,7 +259,7 @@ function parseHtaccess(raw: string): ExtendedParseResult {
       let status = 302;
       let idx = 1;
       const maybeStatus = mapHtaccessStatus(parts[1]);
-      if (parts.length >= 4 && maybeStatus !== null) {
+      if ((parts.length >= 4 || (parts.length >= 3 && maybeStatus === 410)) && maybeStatus !== null) {
         status = maybeStatus;
         idx = 2;
       }
@@ -396,6 +406,20 @@ function serializeHtaccess(ast: CanonicalRule[]): { output: string; notes: strin
       continue;
     }
 
+    if (r.kind === 'status') {
+      if (r.statusCode === 403 || r.statusCode === 404 || (r.statusCode >= 400 && r.statusCode <= 599)) {
+        const cleanSrc = r.source.startsWith('^') ? r.source : `^${r.source.replace(/^\//, '')}$`;
+        lines.push(`RewriteRule ${cleanSrc} - [R=${r.statusCode},L]`);
+        lossyCount++;
+        notes.push(`Line ${r.line}: Mapped HTTP ${r.statusCode} status-only rule to Apache RewriteRule [R=${r.statusCode},L].`);
+      } else {
+        lines.push(`# [UNSUPPORTED STATUS] ${r.statusCode} ${r.source} ${r.destination}`.trimEnd());
+        lossyCount++;
+        notes.push(`Line ${r.line}: Status-only rule (HTTP ${r.statusCode}) is not directly supported as an Apache Redirect directive.`);
+      }
+      continue;
+    }
+
     if (r.isRegex || r.kind === 'rewrite') {
       const ruleFlags: string[] = [];
       if (r.kind === 'redirect') {
@@ -437,8 +461,10 @@ function parseCloudflareCsv(raw: string): ExtendedParseResult {
   let suffixIdx = 6;
 
   if (hasHeader) {
-    srcIdx = Math.max(0, firstLower.indexOf('source_url'));
-    dstIdx = Math.max(1, firstLower.indexOf('target_url'));
+    const foundSrc = firstLower.indexOf('source_url');
+    const foundDst = firstLower.indexOf('target_url');
+    srcIdx = foundSrc !== -1 ? foundSrc : -1;
+    dstIdx = foundDst !== -1 ? foundDst : -1;
     codeIdx = firstLower.indexOf('status_code');
     qsIdx = firstLower.indexOf('preserve_query_string');
     subIdx = firstLower.indexOf('include_subdomains');
@@ -449,8 +475,8 @@ function parseCloudflareCsv(raw: string): ExtendedParseResult {
 
   for (let i = startIdx; i < rows.length; i++) {
     const { line, cells } = rows[i];
-    const source = (cells[srcIdx] ?? '').trim();
-    const destination = (cells[dstIdx] ?? '').trim();
+    const source = srcIdx !== -1 ? (cells[srcIdx] ?? '').trim() : '';
+    const destination = dstIdx !== -1 ? (cells[dstIdx] ?? '').trim() : '';
     if (!source || !destination) {
       errors.push({ line, message: 'Cloudflare CSV row missing source_url or target_url.' });
       continue;
@@ -507,6 +533,12 @@ function serializeCloudflareCsv(ast: CanonicalRule[]): { output: string; notes: 
         `Line ${r.line}: Cloudflare Bulk Redirects CSV only supports 301/302/307/308 redirects (skipped HTTP ${r.statusCode} ${r.kind}).`,
       );
       continue;
+    }
+    if (r.conditions && r.conditions.length > 0) {
+      lossyCount++;
+      notes.push(
+        `Line ${r.line}: Cloudflare Bulk Redirects CSV dropped query/header/cookie conditions.`,
+      );
     }
     const statusCode = [301, 302, 307, 308].includes(r.statusCode) ? r.statusCode : 301;
     if (statusCode !== r.statusCode) {
@@ -651,13 +683,13 @@ function parseWordPressCsv(raw: string): ExtendedParseResult {
     const { line, cells } = rows[i];
     const source = (cells[srcIdx] ?? '').trim();
     const destination = (cells[dstIdx] ?? '').trim();
-    if (!source || !destination) {
-      errors.push({ line, message: 'WordPress CSV row missing source or target.' });
-      continue;
-    }
     const parsedCode = codeIdx !== -1 ? Number((cells[codeIdx] ?? '301').trim()) : 301;
     const statusCode =
       Number.isInteger(parsedCode) && parsedCode >= 100 && parsedCode <= 599 ? parsedCode : 301;
+    if (!source || (statusCode !== 410 && !destination)) {
+      errors.push({ line, message: 'WordPress CSV row missing source or target.' });
+      continue;
+    }
     const rawRegex = regexIdx !== -1 ? (cells[regexIdx] ?? '').trim().toLowerCase() : '';
     const isRegex = rawRegex === '1' || rawRegex === 'true' || rawRegex === 'regex';
 
@@ -665,7 +697,7 @@ function parseWordPressCsv(raw: string): ExtendedParseResult {
       line,
       raw: cells.join(','),
       source,
-      destination,
+      destination: statusCode === 410 ? '' : destination,
       statusCode,
       kind: statusCode >= 400 ? 'status' : statusCode === 200 ? 'rewrite' : 'redirect',
       ...(isRegex ? { isRegex: true } : {}),

@@ -430,40 +430,75 @@
   stroke-linecap: round;
 }
 
-/* Clean PDF printing for Migration Safety Report (zero editor/navbar chrome) */
+/* Clean multi-page PDF printing for Migration Safety Report (zero editor/navbar chrome) */
 @media print {
+  :root,
+  .dark {
+    color-scheme: light !important;
+    --bg-canvas: #ffffff !important;
+    --bg-subtle: #f4f4f5 !important;
+    --bg-elevated: #ffffff !important;
+    --border-hairline: #d4d4d8 !important;
+    --border-strong: #a1a1aa !important;
+    --text-primary: #09090b !important;
+    --text-secondary: #3f3f46 !important;
+    --text-muted: #52525b !important;
+    --status-ok: #15803d !important;
+    --status-ok-bg: #f0fdf4 !important;
+    --status-warn: #b45309 !important;
+    --status-warn-bg: #fffbeb !important;
+    --status-err: #b91c1c !important;
+    --status-err-bg: #fef2f2 !important;
+    --status-info: #1d4ed8 !important;
+    --status-info-bg: #eff6ff !important;
+  }
+
   html,
   body,
-  #root {
+  #root,
+  .rt-print-shell,
+  .rt-print-shell main,
+  .rt-print-shell [data-workspace],
+  .rt-print-shell .rt-print-tab-body,
+  .rt-print-shell [data-safety-report-panel] {
     background: #ffffff !important;
     color: #000000 !important;
     height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
     overflow: visible !important;
-  }
-
-  body * {
-    visibility: hidden !important;
-  }
-
-  [data-safety-report-printable],
-  [data-safety-report-printable] * {
-    visibility: visible !important;
-    color: #000000 !important;
-    background: transparent !important;
-    box-shadow: none !important;
-  }
-
-  [data-safety-report-printable] {
-    position: absolute !important;
-    inset: 0 !important;
-    width: 100% !important;
-    padding: 20px !important;
-    background: #ffffff !important;
+    display: block !important;
+    position: static !important;
+    padding: 0 !important;
   }
 
   .rt-print-hide,
+  .rt-print-shell > header,
+  .rt-print-shell [data-workspace] > section,
+  .rt-print-shell [data-workspace] > [role="separator"],
+  .rt-print-shell main > :not(.rt-print-tab-body) {
+    display: none !important;
+  }
+
+  [data-safety-report-printable] {
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  [data-safety-report-printable] section,
+  [data-safety-report-printable] li,
+  [data-safety-report-printable] tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
   [data-safety-report-printable] .rt-print-hide {
     display: none !important;
-    visibility: hidden !important;
   }
 }

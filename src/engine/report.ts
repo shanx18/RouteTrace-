@@ -76,7 +76,8 @@ function makeDeduction(
   maxCap: number,
   lines: number[],
 ): SafetyDeduction | null {
-  const count = lines.length;
+  const uniqueLines = uniqueSortedLines(lines);
+  const count = uniqueLines.length;
   if (count === 0) return null;
   const totalDeducted = Math.min(maxCap, count * pointsEach);
   return {
@@ -86,14 +87,17 @@ function makeDeduction(
     pointsEach,
     maxCap,
     totalDeducted,
-    lines: uniqueSortedLines(lines),
+    lines: uniqueLines,
   };
 }
 
 function sanitizeMdText(raw: string): string {
   return raw
+    .replace(/\\/g, '\\\\')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
+    .replace(/\[/g, '\\[')
+    .replace(/\]/g, '\\]')
     .replace(/`/g, "'")
     .replace(/\r?\n/g, ' ')
     .replace(/\|/g, '\\|')
@@ -155,11 +159,16 @@ export function buildSafetyReport(
     (r) => isCatchAllRule(r) && r.statusCode === 200,
   );
 
-  // Status-code migration risks: temporary 302/307 redirects, or Next.js raw 301/302 expectations
+  // Status-code migration risks: temporary 302/307 redirects, or Next.js explicit statusCode 301/302 (never match path text like /room-301)
   const statusRiskRules = rules.filter((r) => {
     if (r.kind !== 'redirect') return false;
     if (r.statusCode === 302 || r.statusCode === 307) return true;
-    if (platform === 'nextjs' && /\b(301|302)\b/.test(r.raw)) return true;
+    if (
+      platform === 'nextjs' &&
+      (r.statusCode === 301 || /\bstatusCode\s*:\s*(301|302)\b/.test(r.raw))
+    ) {
+      return true;
+    }
     return false;
   });
 

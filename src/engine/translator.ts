@@ -413,10 +413,20 @@ export function translateConfig(
         pattern = `${pattern}*`;
       }
       if (!/:splat|:param\d+|\$\d/.test(dest)) {
-        dest = `${dest.replace(/\/+$/, '')}/:splat`;
-        addNote(
-          `Line ${r.line}: Appended \`/:splat\` to Nginx \`proxy_pass\` destination for Netlify wildcard forwarding.`,
-        );
+        const schemeEnd = dest.indexOf('://') + 3;
+        const hasPathOrSlash = dest.indexOf('/', schemeEnd) !== -1;
+        if (!hasPathOrSlash) {
+          const prefix = pattern.replace(/\/?\*$/, '').replace(/\/+$/, '');
+          dest = `${dest}${prefix}/:splat`;
+          addNote(
+            `Line ${r.line}: Preserved Nginx location prefix "${prefix || '/'}" on bare \`proxy_pass\` destination for Netlify wildcard forwarding.`,
+          );
+        } else {
+          dest = `${dest.replace(/\/+$/, '')}/:splat`;
+          addNote(
+            `Line ${r.line}: Appended \`/:splat\` to Nginx \`proxy_pass\` destination for Netlify wildcard forwarding.`,
+          );
+        }
       }
     }
 
@@ -427,6 +437,11 @@ export function translateConfig(
         lossyCount++;
         addNote(
           'Next.js `beforeFiles` rewrite overrides static assets (emitted as `200!`). Note that `beforeFiles` / `afterFiles` / `fallback` rewrite phase semantics differ on Netlify `_redirects`.',
+        );
+      } else if (r.flags?.includes('afterFiles')) {
+        lossyCount++;
+        addNote(
+          'Next.js `afterFiles` rewrite runs after static files/pages and before dynamic routes — `beforeFiles` / `afterFiles` / `fallback` rewrite phase semantics differ on Netlify `_redirects`.',
         );
       } else if (r.flags?.includes('fallback')) {
         lossyCount++;

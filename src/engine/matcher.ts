@@ -543,11 +543,13 @@ export interface ParsedUrlParts {
   isAbsolute: boolean;
   normalizedScheme?: boolean;
   ignoredHash?: string;
+  unsafeScheme?: string;
 }
 
 const STATIC_EXT_RE = /\.(?:html?|php|aspx?|jsp|css|mjs|js|ts|json|xml|txt|pdf|png|jpe?g|gif|webp|svg|ico|woff2?)$/i;
 const SCHEMELESS_HOST_RE = /^(?:localhost(?::\d+)?|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?::\d+)?)(?:[/?]|$)/i;
 const HOST_PORT_PREFIX_RE = /^(?:localhost|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}):\d+(?:[/?]|$)/i;
+const UNSAFE_SCHEME_RE = /^(javascript|data|vbscript|file):/i;
 
 function isSchemelessHostUrl(input: string): boolean {
   if (input.startsWith('/') || input.startsWith('?')) {
@@ -567,6 +569,18 @@ function isSchemelessHostUrl(input: string): boolean {
 
 export function parseInputUrl(raw: string, defaultOrigin = 'https://app.example.com'): ParsedUrlParts {
   const trimmed = raw.trim() || '/';
+  const unsafeMatch = trimmed.match(UNSAFE_SCHEME_RE);
+  if (unsafeMatch) {
+    return {
+      origin: defaultOrigin,
+      host: new URL(defaultOrigin).host,
+      pathname: '/',
+      search: '',
+      queryParams: new URLSearchParams(),
+      isAbsolute: false,
+      unsafeScheme: `${unsafeMatch[1].toLowerCase()}:`,
+    };
+  }
   const hashIdx = trimmed.indexOf('#');
   const ignoredHash = hashIdx !== -1 ? trimmed.slice(hashIdx) : undefined;
   const withoutHash = hashIdx !== -1 ? trimmed.slice(0, hashIdx) || '/' : trimmed;
@@ -1063,6 +1077,29 @@ export function traceUrl(rawUrl: string, rules: RouteRule[], options: TraceOptio
   const useAbsolute = parsedInitial.isAbsolute;
 
   const warnings: string[] = [];
+  if (parsedInitial.unsafeScheme) {
+    warnings.push(
+      `Rejected unsafe URI scheme "${parsedInitial.unsafeScheme}" — only http/https or relative paths are routed.`,
+    );
+    const endTime = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    return {
+      initialUrl: rawUrl.trim() || '/',
+      finalUrl: rawUrl.trim() || '/',
+      finalStatus: 200,
+      outcome: 'passthrough',
+      resultType: 'passthrough',
+      matchedRule: null,
+      nearMatches: [],
+      hops: [],
+      loopLines: [],
+      totalRedirects: 0,
+      totalRewrites: 0,
+      totalSteps: 0,
+      isCatchAllMatch: false,
+      warnings,
+      durationMs: Math.max(0.01, Number((endTime - startTime).toFixed(2))),
+    };
+  }
   if (parsedInitial.normalizedScheme) {
     warnings.push(
       `Normalized scheme-less URL to https://${parsedInitial.host}${parsedInitial.pathname}${parsedInitial.search}.`,

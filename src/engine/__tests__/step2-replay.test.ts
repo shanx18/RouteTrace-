@@ -142,7 +142,7 @@ describe('STEP 2: buildReplaySteps (Redirect Replay debugger narration)', () => 
     expect(steps[1].kind).toBe('loop-detected');
     expect(steps[1].badges).toContain('Loop');
     expect(steps[1].explanation).toContain('Infinite loop detected');
-    expect(steps[1].explanation).toContain('cycled back to Step 0');
+    expect(steps[1].explanation).toContain('cycled back to initial URL');
   });
 
   it('narrates ignored #hash fragment and scheme-less URL normalization on Step 1', () => {

@@ -223,9 +223,18 @@ export function UrlTesterBar({
               title={`${trace.totalRedirects} redirect${trace.totalRedirects === 1 ? '' : 's'} + ${trace.totalRewrites} rewrite${trace.totalRewrites === 1 ? '' : 's'} = ${trace.totalSteps} step${trace.totalSteps === 1 ? '' : 's'}`}
             >
               <GitBranch className="h-3 w-3 shrink-0 text-[var(--status-info)]" />
-              {trace.totalRedirects > 0 || trace.totalRewrites > 0
-                ? `${trace.totalRedirects}R + ${trace.totalRewrites}RW = ${trace.totalSteps}`
-                : `${hopCount} ${hopCount === 1 ? 'hop' : 'hops'}`}
+              {trace.totalRedirects > 0 || trace.totalRewrites > 0 ? (
+                <>
+                  <span className="sm:hidden">
+                    {`${trace.totalRedirects}R + ${trace.totalRewrites}RW = ${trace.totalSteps}`}
+                  </span>
+                  <span className="hidden sm:inline">
+                    {`${trace.totalRedirects} ${trace.totalRedirects === 1 ? 'redirect' : 'redirects'} + ${trace.totalRewrites} ${trace.totalRewrites === 1 ? 'rewrite' : 'rewrites'} = ${trace.totalSteps} ${trace.totalSteps === 1 ? 'step' : 'steps'}`}
+                  </span>
+                </>
+              ) : (
+                `${hopCount} ${hopCount === 1 ? 'hop' : 'hops'}`
+              )}
             </span>
 
             <span

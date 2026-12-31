@@ -502,7 +502,7 @@ export function App() {
   }
 
   return (
-    <div className="flex h-dvh w-full max-w-full flex-col overflow-hidden overflow-x-hidden bg-[#FFFFFF] text-[var(--text-primary)] dark:bg-[#000000]">
+    <div className="rt-print-shell flex h-dvh w-full max-w-full flex-col overflow-hidden overflow-x-hidden bg-[#FFFFFF] text-[var(--text-primary)] dark:bg-[#000000]">
       <TopBar
         platform={platform}
         onPlatformChange={handlePlatformChange}
@@ -520,7 +520,7 @@ export function App() {
       />
 
       {/* Mobile (<768px) Full-Width Editor | Inspector Segmented Toggle */}
-      <div className="shrink-0 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 md:hidden">
+      <div className="rt-print-hide shrink-0 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 md:hidden">
         <div className="grid grid-cols-2 gap-1 rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-1">
           <button
             type="button"
@@ -711,7 +711,7 @@ export function App() {
           </div>
 
           {/* Active Tab Body */}
-          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-[var(--bg-canvas)] p-3 sm:p-5">
+          <div className="rt-print-tab-body min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-[var(--bg-canvas)] p-3 sm:p-5">
             <AnimatePresence mode="wait">
               {activeTab === 'trace' && (
                 <motion.div

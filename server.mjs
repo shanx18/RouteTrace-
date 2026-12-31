@@ -133,8 +133,16 @@ function handleProbeRequest(req, res) {
     totalBytes += chunk.length;
     if (totalBytes > MAX_PROBE_BODY_BYTES) {
       aborted = true;
-      sendJson(res, 413, { error: 'Request body too large (max 4 KB).' });
-      req.destroy();
+      req.pause();
+      const closeReq = () => req.destroy();
+      res.once('finish', closeReq);
+      res.once('close', closeReq);
+      sendJson(
+        res,
+        413,
+        { error: 'Request body too large (max 4 KB).' },
+        { Connection: 'close' },
+      );
       return;
     }
     chunks.push(chunk);

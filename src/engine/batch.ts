@@ -53,6 +53,8 @@ function parseCsvRecords(raw: string): string[][] {
   let cell = '';
   let inQuotes = false;
 
+  let dataCount = 0;
+
   for (let i = 0; i < raw.length; i++) {
     const ch = raw[i];
 
@@ -78,12 +80,17 @@ function parseCsvRecords(raw: string): string[][] {
     } else if (ch === '\r' || ch === '\n') {
       if (ch === '\r' && raw[i + 1] === '\n') i++;
       row.push(cell);
-      records.push(row);
+      const isBlank = row.every((c) => !c.trim());
+      const isComment = (row[0] ?? '').trim().startsWith('#');
+      if (!isBlank && !isComment) {
+        records.push(row);
+        dataCount++;
+        if (dataCount >= MAX_BATCH_ROWS + 1) {
+          return records;
+        }
+      }
       row = [];
       cell = '';
-      if (records.length >= MAX_BATCH_ROWS + 1) {
-        return records;
-      }
     } else {
       cell += ch;
     }
@@ -91,7 +98,11 @@ function parseCsvRecords(raw: string): string[][] {
 
   if (cell.length > 0 || row.length > 0) {
     row.push(cell);
-    records.push(row);
+    const isBlank = row.every((c) => !c.trim());
+    const isComment = (row[0] ?? '').trim().startsWith('#');
+    if (!isBlank && !isComment) {
+      records.push(row);
+    }
   }
 
   return records;
@@ -254,6 +265,46 @@ export function parseBatchInput(raw: string): BatchInputRow[] {
     return rows;
   }
 
+  const hasQuotes = cleaned.includes('"');
+  const firstNonEmptyLine = rawLines.find((l) => {
+    const t = l.trim();
+    return t && !t.startsWith('#');
+  });
+  const firstIsHeader =
+    firstNonEmptyLine !== undefined && isLikelyHeaderRow(firstNonEmptyLine.split(','));
+
+  // Mixed headerless paste (some CSV rows, some plain URLs with query commas like /search?tags=a,b):
+  // evaluate lineLooksCsv per-line so plain query-comma URLs are never split at the query comma.
+  if (!hasQuotes && !firstIsHeader) {
+    const rows: BatchInputRow[] = [];
+    for (const line of rawLines) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      if (!lineLooksCsv(trimmed)) {
+        rows.push({ inputUrl: trimmed });
+      } else {
+        const cols = trimmed.split(',');
+        const rawUrl = (cols[0] ?? '').trim();
+        if (!rawUrl) continue;
+        const entry: BatchInputRow = { inputUrl: rawUrl };
+        const col1 = (cols[1] ?? '').trim();
+        const col2 = (cols[2] ?? '').trim();
+        if (looksLikeUrlOrPath(col1)) {
+          entry.expectedUrl = col1;
+        }
+        const expStatus = parseOptionalStatus(col2);
+        if (expStatus !== undefined) {
+          entry.expectedStatus = expStatus;
+        } else if (!entry.expectedUrl && parseOptionalStatus(col1) !== undefined) {
+          entry.expectedStatus = parseOptionalStatus(col1);
+        }
+        rows.push(entry);
+      }
+      if (rows.length >= MAX_BATCH_ROWS) break;
+    }
+    return rows;
+  }
+
   const records = parseCsvRecords(cleaned);
   if (records.length === 0) return [];
 
@@ -305,7 +356,7 @@ export function parseBatchInput(raw: string): BatchInputRow[] {
         if (expStatus !== undefined) entry.expectedStatus = expStatus;
       }
     } else {
-      // Positional 2–3 column CSV without header: input, expected_url, expected_status
+      // Positional 2–3 column CSV without header (quoted input path)
       const col1 = (cols[1] ?? '').trim();
       const col2 = (cols[2] ?? '').trim();
       if (looksLikeUrlOrPath(col1)) {

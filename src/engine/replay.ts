@@ -35,7 +35,13 @@ function isCatchAllHop(hop: TraceHop, trace: TraceResult, index: number): boolea
   if (index === 0 && trace.matchedRule?.isCatchAll) return true;
   if (trace.isCatchAllMatch) return true;
   const normalized = hop.matchedRule.source.trim();
-  if (hop.matchedRule.platform === 'nginx' && normalized === '/') return true;
+  if (
+    hop.matchedRule.platform === 'nginx' &&
+    normalized === '/' &&
+    !hop.matchedRule.flags?.includes('location:=')
+  ) {
+    return true;
+  }
   return CATCH_ALL_SOURCES.has(normalized);
 }
 
@@ -104,9 +110,10 @@ export function buildReplaySteps(trace: TraceResult): ReplayStep[] {
     // Core narration sentence
     if (hop.kind === 'loop-detected') {
       const targetStep = trace.loopStartStep ?? 0;
+      const targetLabel = targetStep === 0 ? 'initial URL' : `Step ${targetStep}`;
       const lineRef = line !== null ? ` on line ${line}` : '';
       sentences.push(
-        `Infinite loop detected${lineRef} — cycled back to Step ${targetStep} (${hop.inputUrl} → ${hop.outputUrl}, ${hop.statusCode}).`,
+        `Infinite loop detected${lineRef} — cycled back to ${targetLabel} (${hop.inputUrl} → ${hop.outputUrl}, ${hop.statusCode}).`,
       );
       badges.push('Loop');
     } else if (hop.kind === 'max-hops') {
@@ -167,8 +174,8 @@ export function buildReplaySteps(trace: TraceResult): ReplayStep[] {
       badges.push('Forced !');
     }
 
-    // Query string preservation
-    if (hop.queryPreserved) {
+    // Query string preservation (skip passthrough hops where no rule matched)
+    if (hop.queryPreserved && hop.kind !== 'passthrough') {
       const query = extractQuery(hop.outputUrl) ?? extractQuery(hop.inputUrl);
       if (query) {
         sentences.push(`Query string preserved (${query}).`);

@@ -156,7 +156,19 @@ export function isBlockedIp(rawIp) {
   if (h[0] === 0x2001 && h[1] === 0x0db8) return true; // 2001:db8::/32 (documentation)
   if (h[0] === 0x2002) return true; // 2002::/16 (6to4)
   if (h[0] === 0x0064 && h[1] === 0xff9b && h[2] === 0 && h[3] === 0 && h[4] === 0 && h[5] === 0) {
-    return true; // 64:ff9b::/96 (NAT64)
+    return true; // 64:ff9b::/96 (NAT64 well-known prefix)
+  }
+  if (h[0] === 0x0064 && h[1] === 0xff9b && h[2] === 0x0001) {
+    return true; // 64:ff9b:1::/48 (local-use NAT64)
+  }
+  if (h[0] === 0x0100 && h[1] === 0 && h[2] === 0 && h[3] === 0) {
+    return true; // 100::/64 (discard-only)
+  }
+  if (h[0] === 0x2001 && h[1] === 0x0000) {
+    return true; // 2001::/32 (Teredo)
+  }
+  if (h[0] === 0 && h[1] === 0 && h[2] === 0 && h[3] === 0 && h[4] === 0xffff && h[5] === 0) {
+    return true; // ::ffff:0:0:0/96 (IPv4-translated)
   }
 
   // ::ffff:0:0/96 (IPv4-mapped IPv6 — both dotted and hex forms)
@@ -348,7 +360,11 @@ function defaultRequestFn(target, method, timeoutMs) {
           'User-Agent': 'RouteTrace-Probe/1.0',
           Accept: '*/*',
         },
-        servername: parsed.protocol === 'https:' && net.isIP(target.hostname) === 0 ? target.hostname : undefined,
+        servername: (() => {
+          if (parsed.protocol !== 'https:' || net.isIP(target.hostname) !== 0) return undefined;
+          const sniHost = target.hostname.replace(/\.+$/, '');
+          return sniHost || undefined;
+        })(),
         lookup: (_hostname, options, callback) => {
           if (options && typeof options === 'object' && options.all) {
             callback(null, [{ address: target.pinnedIp, family: target.family }]);
@@ -397,7 +413,7 @@ export async function probeUrlChain(rawUrl, deps = {}) {
   const startTime = now();
   const hops = [];
   const visited = new Set();
-  let currentUrl = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+  let currentUrl = typeof rawUrl === 'string' ? rawUrl : '';
 
   for (let hopIndex = 0; hopIndex < maxHops; hopIndex++) {
     const elapsed = now() - startTime;

@@ -98,12 +98,11 @@ export function diffLiveVsLocal(
     }
     if (!fromUrl || !toUrl) continue;
 
-    // HTTP -> HTTPS upgrade
+    // HTTP -> HTTPS upgrade (evaluated independently from trailing-slash normalization)
     if (
       fromUrl.protocol === 'http:' &&
       toUrl.protocol === 'https:' &&
-      fromUrl.host.toLowerCase() === toUrl.host.toLowerCase() &&
-      `${fromUrl.pathname}${fromUrl.search}` === `${toUrl.pathname}${toUrl.search}`
+      fromUrl.host.toLowerCase() === toUrl.host.toLowerCase()
     ) {
       flags.add('http-to-https');
       notes.push(`Live edge forced HTTP → HTTPS upgrade (${fromUrl.href} → ${toUrl.href}).`);
@@ -130,8 +129,11 @@ export function diffLiveVsLocal(
     }
   }
 
-  // CDN / extra hop detection
-  if (liveProbe.hops.length > localTrace.hops.length) {
+  // CDN / extra hop detection (skip when local trace stopped at external origin boundary)
+  if (
+    localTrace.outcome !== 'external-redirect' &&
+    liveProbe.hops.length > localTrace.hops.length
+  ) {
     flags.add('cdn-extra-hop');
     notes.push(
       `Live server executed ${liveProbe.hops.length} ${liveProbe.hops.length === 1 ? 'hop' : 'hops'} vs ${localTrace.hops.length} simulated locally (likely CDN, edge, or host rule).`,

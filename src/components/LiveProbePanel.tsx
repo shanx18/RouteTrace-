@@ -116,6 +116,10 @@ export function LiveProbePanel({ rules, initialUrl = '' }: LiveProbePanelProps) 
         return;
       }
 
+      if (payload && 'error' in payload && typeof payload.error === 'string' && payload.error) {
+        setErrorMsg(payload.error);
+      }
+
       setLiveResult(payload as ProbeResult);
     } catch {
       setServerUnavailable(true);

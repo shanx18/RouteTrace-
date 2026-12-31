@@ -111,6 +111,38 @@ function formatNginxRewrite(rawLine: string, newDest: string, newFlag?: 'permane
   return `${match[1]}${newDest}${flagPart}${match[5]}`;
 }
 
+function isDynamicRule(r: RouteRule): boolean {
+  return (
+    Boolean(r.isRegex) ||
+    r.source.includes('*') ||
+    r.source.includes(':') ||
+    r.destination.includes('*') ||
+    r.destination.includes(':') ||
+    r.destination.includes('$') ||
+    Boolean(r.conditions && r.conditions.length > 0)
+  );
+}
+
+function getNginxScopeId(lines: string[], targetIdx: number): number {
+  let depth = 0;
+  let scopeSeq = 0;
+  const scopeStack = [0];
+  for (let i = 0; i <= targetIdx && i < lines.length; i++) {
+    const clean = lines[i].replace(/#.*$/, '');
+    for (const ch of clean) {
+      if (ch === '{') {
+        depth++;
+        scopeSeq++;
+        scopeStack.push(scopeSeq);
+      } else if (ch === '}' && depth > 0) {
+        depth--;
+        scopeStack.pop();
+      }
+    }
+  }
+  return scopeStack[scopeStack.length - 1] ?? 0;
+}
+
 function buildFlattenChainFix(
   platform: Platform,
   configText: string,
@@ -128,6 +160,10 @@ function buildFlattenChainFix(
   const finalDest = currentTrace.finalUrl || rule.destination;
   if (!finalDest || finalDest === rule.destination) return null;
 
+  const hasDynamicChain =
+    isDynamicRule(rule) ||
+    currentTrace.hops.some((h) => h.matchedRule !== null && isDynamicRule(h.matchedRule));
+
   const { lines, eol } = splitLines(configText);
   const lineIdx = rule.line - 1;
   const originalLine = lines[lineIdx] ?? '';
@@ -138,22 +174,29 @@ function buildFlattenChainFix(
 
   if (platform === 'netlify' && lineIdx >= 0 && lineIdx < lines.length) {
     const indent = originalLine.match(/^\s*/)?.[0] ?? '';
-    const updatedLine = `${indent}${formatNetlifyRule(rule.source, finalDest, rule.statusCode, rule.force)}`;
-    const nextLines = lines.slice();
-    nextLines[lineIdx] = updatedLine;
-    nextConfig = nextLines.join(eol);
+    const netlifyMatch = originalLine.match(/^(\s*\S+\s+)(\S+)(\s+.*)$/);
+    const updatedLine = netlifyMatch
+      ? `${netlifyMatch[1]}${finalDest}${netlifyMatch[3]}`
+      : `${indent}${formatNetlifyRule(rule.source, finalDest, rule.statusCode, rule.force)}`;
+    if (!hasDynamicChain) {
+      const nextLines = lines.slice();
+      nextLines[lineIdx] = updatedLine;
+      nextConfig = nextLines.join(eol);
+    }
     after = updatedLine.trim();
     snippet = after;
   } else if (platform === 'nginx' && lineIdx >= 0 && lineIdx < lines.length && (rule.endLine ?? rule.line) === rule.line) {
     const updatedLine = formatNginxRewrite(originalLine, finalDest);
     if (updatedLine) {
-      const nextLines = lines.slice();
-      nextLines[lineIdx] = updatedLine;
-      nextConfig = nextLines.join(eol);
+      if (!hasDynamicChain) {
+        const nextLines = lines.slice();
+        nextLines[lineIdx] = updatedLine;
+        nextConfig = nextLines.join(eol);
+      }
       after = updatedLine.trim();
       snippet = after;
     } else {
-      after = `rewrite ${rule.source} ${finalDest} permanent;`;
+      after = `rewrite ${rule.source} ${finalDest} ${rule.statusCode === 301 || rule.statusCode === 308 ? 'permanent' : 'redirect'};`;
       snippet = after;
     }
   } else if (platform === 'vercel' || platform === 'nextjs') {
@@ -171,11 +214,8 @@ function buildFlattenChainFix(
     });
     after = updatedBlock.join('\n');
     snippet = after;
-    if (replaced) {
-      const nextLines = lines.slice();
-      nextLines.splice(startIdx, blockLines.length, ...updatedBlock);
-      nextConfig = nextLines.join(eol);
-    }
+    // Keep Vercel/Next.js flatten-chain snippet-only (canApply: false) to avoid fragile substring edits
+    nextConfig = null;
   }
 
   if (!snippet) return null;
@@ -187,12 +227,18 @@ function buildFlattenChainFix(
     previewUrl,
   );
 
+  const explanation = hasDynamicChain
+    ? `This chain uses wildcard, parameter, regex, or query conditions (previewed using "${previewUrl}"). Copy the snippet as a starting point and verify dynamic captures before editing.`
+    : platform === 'vercel' || platform === 'nextjs'
+      ? `Point ${rule.source} directly to ${finalDest} instead of hopping through intermediate rules. Apply the snippet manually in your config to preserve formatting.`
+      : `Point ${rule.source} directly to ${finalDest} instead of hopping through intermediate rules.`;
+
   return {
     id: `fix-flatten-${diagnostic.id}`,
     diagnosticId: diagnostic.id,
     kind: 'flatten-chain',
     title: `Flatten chain on line ${rule.line}`,
-    explanation: `Point ${rule.source} directly to ${finalDest} instead of hopping through intermediate rules.`,
+    explanation,
     before,
     after,
     nextConfig: safeNextConfig,
@@ -298,6 +344,10 @@ function buildHoistShadowedFix(
     (shadowedRule.endLine ?? shadowedRule.line) === shadowedRule.line &&
     (blockerRule.endLine ?? blockerRule.line) === blockerRule.line;
 
+  const crossesNginxScope =
+    platform === 'nginx' &&
+    getNginxScopeId(lines, shadowIdx) !== getNginxScopeId(lines, blockerIdx);
+
   const shadowText = lines[shadowIdx].trim();
   const blockerText = lines[blockerIdx].trim();
   const before = `${blockerText}\n...\n${shadowText}`;
@@ -305,7 +355,7 @@ function buildHoistShadowedFix(
   const snippet = after;
 
   let nextConfig: string | null = null;
-  if ((platform === 'netlify' || platform === 'nginx') && isSingleLinePair) {
+  if ((platform === 'netlify' || platform === 'nginx') && isSingleLinePair && !crossesNginxScope) {
     const nextLines = lines.slice();
     const [moved] = nextLines.splice(shadowIdx, 1);
     nextLines.splice(blockerIdx, 0, moved);
@@ -324,7 +374,9 @@ function buildHoistShadowedFix(
     diagnosticId: diagnostic.id,
     kind: 'hoist-shadowed',
     title: `Hoist line ${shadowedRule.line} above line ${blockerRule.line}`,
-    explanation: `Move the more specific rule (${shadowedRule.source}) above the broader rule (${blockerRule.source}) so it matches first.`,
+    explanation: crossesNginxScope
+      ? `Cannot auto-hoist across Nginx location/block boundaries. Review scope order manually before moving "${shadowedRule.source}" above "${blockerRule.source}".`
+      : `Move the more specific rule (${shadowedRule.source}) above the broader rule (${blockerRule.source}) so it matches first.`,
     before,
     after,
     nextConfig: safeNextConfig,
@@ -354,6 +406,7 @@ function buildTrailingSlashTwinFixes(
 
     const twinSource = src.endsWith('/') ? src.slice(0, -1) : `${src}/`;
     if (existingSources.has(twinSource)) continue;
+    existingSources.add(twinSource);
 
     const lineIdx = rule.line - 1;
     const originalLine = lines[lineIdx] ?? '';
@@ -371,7 +424,9 @@ function buildTrailingSlashTwinFixes(
       after = `${originalLine.trim()}\n${twinLine.trim()}`;
       snippet = twinLine.trim();
     } else if (platform === 'nginx') {
-      const twinLine = `rewrite ^${twinSource}$ ${rule.destination} ${rule.statusCode === 301 ? 'permanent' : 'redirect'};`;
+      const escapedTwin = twinSource.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const flag = rule.statusCode === 301 || rule.statusCode === 308 ? 'permanent' : 'redirect';
+      const twinLine = `rewrite ^${escapedTwin}$ ${rule.destination} ${flag};`;
       after = `${before}\n${twinLine}`;
       snippet = twinLine;
     } else if (platform === 'vercel') {
@@ -493,9 +548,9 @@ function buildStatusToggleFixes(
       const targetPerm = !isPerm;
       let replaced = false;
       const updatedBlock = blockLines.map((ln) => {
-        if (!replaced && /"?permanent"?\s*:\s*(true|false)/.test(ln)) {
+        if (!replaced && /['"]?permanent['"]?\s*:\s*(true|false)/.test(ln)) {
           replaced = true;
-          return ln.replace(/("?permanent"?\s*:\s*)(true|false)/, `$1${targetPerm}`);
+          return ln.replace(/(['"]?permanent['"]?\s*:\s*)(true|false)/, `$1${targetPerm}`);
         }
         return ln;
       });

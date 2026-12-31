@@ -718,11 +718,13 @@ function OutcomeBanner({
                         : 'text-[var(--status-ok)]'
                   }`}
                 >
-                  {finalRewrite
-                    ? 'Resolved via 200 Rewrite'
-                    : isErrorStatus
-                      ? `Terminated with HTTP ${trace.finalStatus}`
-                      : 'Clean Match'}
+                  {trace.isCatchAllMatch
+                    ? 'Catch-all only'
+                    : finalRewrite
+                      ? 'Resolved via 200 Rewrite'
+                      : isErrorStatus
+                        ? `Terminated with HTTP ${trace.finalStatus}`
+                        : 'Clean Match'}
                 </h3>
                 <span
                   className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${

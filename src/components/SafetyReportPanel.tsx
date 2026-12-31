@@ -171,6 +171,7 @@ export function SafetyReportPanel({
               </span>
               <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10.5px] tabular-nums text-[var(--text-secondary)]">
                 100 − {report.totalDeducted} = {report.score}
+                {report.totalDeducted > 100 ? ' (clamped 0–100)' : ''}
               </span>
             </div>
             <p
@@ -219,6 +220,7 @@ export function SafetyReportPanel({
             </h3>
             <span className="font-mono text-[10.5px] tabular-nums text-[var(--text-secondary)]">
               100 − {report.totalDeducted} = {report.score}
+              {report.totalDeducted > 100 ? ' (clamped 0–100)' : ''}
             </span>
           </div>
 

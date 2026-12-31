@@ -45,7 +45,7 @@ function pickDefaultTarget(source: Platform): Platform {
   return 'netlify';
 }
 
-function renderTokenizedLine(line: string, platform: Platform, isDark: boolean): ReactNode {
+function renderTokenizedLine(line: string, format: AnyFormat, isDark: boolean): ReactNode {
   const trimmed = line.trim();
   if (!trimmed) return '\u00A0';
 
@@ -58,11 +58,38 @@ function renderTokenizedLine(line: string, platform: Platform, isDark: boolean):
     ? 'text-blue-300 underline decoration-blue-500/40'
     : 'text-blue-700 underline decoration-blue-500/40';
 
-  if (trimmed.startsWith('#') || trimmed.startsWith('//')) {
+  if (format === 'cloudflare-csv' || format === 'shopify-csv' || format === 'wordpress-csv') {
+    return line;
+  }
+
+  if (trimmed.startsWith('#') || (format !== 'htaccess' && trimmed.startsWith('//'))) {
     return <span className={commentColor}>{line}</span>;
   }
 
-  if (platform === 'netlify') {
+  if (format === 'htaccess') {
+    const parts = line.split(/(\s+)/);
+    const directives = new Set([
+      'RewriteEngine',
+      'RewriteCond',
+      'RewriteRule',
+      'Redirect',
+      'RedirectMatch',
+    ]);
+    return parts.map((part, idx) => {
+      if (/^\s+$/.test(part)) return <span key={idx}>{part}</span>;
+      if (directives.has(part)) return <span key={idx} className={keywordColor}>{part}</span>;
+      if (/^\[[^\]]+\]$/.test(part) || /^[1-5]\d{2}$/.test(part) || /^(permanent|temp|seeother|gone|On|Off)$/i.test(part)) {
+        return <span key={idx} className={numberColor}>{part}</span>;
+      }
+      if (/^https?:\/\//.test(part)) return <span key={idx} className={linkColor}>{part}</span>;
+      if (part.startsWith('^') || part.startsWith('/') || part.startsWith('%')) {
+        return <span key={idx} className={stringColor}>{part}</span>;
+      }
+      return <span key={idx}>{part}</span>;
+    });
+  }
+
+  if (format === 'netlify') {
     const parts = line.split(/(\s+)/);
     return parts.map((part, idx) => {
       if (/^\s+$/.test(part)) return <span key={idx}>{part}</span>;
@@ -87,7 +114,7 @@ function renderTokenizedLine(line: string, platform: Platform, isDark: boolean):
     });
   }
 
-  if (platform === 'nginx') {
+  if (format === 'nginx') {
     const parts = line.split(/(\s+|[;{}])/);
     const directives = new Set([
       'server',
@@ -190,7 +217,7 @@ export function TranslatorView({
           ...importedResult.notes,
           ...res.notes,
         ],
-        lossyCount: res.lossyCount + importedResult.errors.length,
+        lossyCount: res.lossyCount + importedResult.errors.length + importedResult.notes.length,
       };
     }
     if (extendedTarget) {
@@ -396,11 +423,20 @@ export function TranslatorView({
               className="w-full min-w-0 resize-y rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
             />
             {importedResult && importedResult.errors.length > 0 && (
-              <p className="font-mono text-[11px] text-[var(--status-err)]">
-                {importedResult.errors.length} parse{' '}
-                {importedResult.errors.length === 1 ? 'error' : 'errors'}: Line{' '}
-                {importedResult.errors[0].line} — {importedResult.errors[0].message}
-              </p>
+              <div className="space-y-0.5 font-mono text-[11px] text-[var(--status-err)]">
+                <p className="font-semibold">
+                  {importedResult.errors.length} parse{' '}
+                  {importedResult.errors.length === 1 ? 'error' : 'errors'}:
+                </p>
+                {importedResult.errors.slice(0, 5).map((err, idx) => (
+                  <p key={idx}>
+                    Line {err.line} — {err.message}
+                  </p>
+                ))}
+                {importedResult.errors.length > 5 && (
+                  <p>…and {importedResult.errors.length - 5} more</p>
+                )}
+              </div>
             )}
           </div>
         )}
@@ -507,7 +543,7 @@ export function TranslatorView({
                     {i + 1}
                   </span>
                   <span className="whitespace-pre text-[var(--text-primary)]">
-                    {renderTokenizedLine(line, sourcePlatform, isDark)}
+                    {renderTokenizedLine(line, activeSourceFormat, isDark)}
                   </span>
                 </div>
               ))}
@@ -597,7 +633,7 @@ export function TranslatorView({
                     </span>
                   )}
                   <span className="whitespace-pre text-[var(--text-primary)]">
-                    {renderTokenizedLine(line, targetPlatform, isDark)}
+                    {renderTokenizedLine(line, activeTargetFormat, isDark)}
                   </span>
                 </div>
               );
