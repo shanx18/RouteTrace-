@@ -342,7 +342,16 @@
   animation-play-state: paused;
 }
 
+.rt-smooth-scroll {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .rt-smooth-scroll {
+    scroll-behavior: auto !important;
+  }
+
   .rt-marquee-track {
     animation: none !important;
     transform: none !important;

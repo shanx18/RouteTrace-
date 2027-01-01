@@ -1,5 +1,12 @@
-import { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useRef, useState } from 'react';
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'framer-motion';
 import {
   Activity,
   AlertOctagon,
@@ -154,6 +161,8 @@ const FAQS = [
   },
 ];
 
+const SMOOTH_EASE = [0.22, 1, 0.36, 1] as const;
+
 export function IntroPage({
   onOpenWorkbench,
   onTrySample,
@@ -161,6 +170,23 @@ export function IntroPage({
   onToggleTheme,
 }: IntroPageProps) {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const previewRef = useRef<HTMLElement | null>(null);
+
+  const { scrollYProgress: pageProgress } = useScroll({ container: scrollRef });
+  const smoothPageProgress = useSpring(pageProgress, {
+    stiffness: 180,
+    damping: 32,
+    restDelta: 0.001,
+  });
+
+  const { scrollYProgress: previewProgress } = useScroll({
+    target: previewRef,
+    container: scrollRef,
+    offset: ['start end', 'center center'],
+  });
+  const previewY = useTransform(previewProgress, [0, 1], [28, 0]);
+  const previewScale = useTransform(previewProgress, [0, 1], [0.975, 1]);
 
   const scrollTo = (id: string) => {
     const el = document.getElementById(id);
@@ -168,148 +194,192 @@ export function IntroPage({
   };
 
   return (
-    <div className="h-full w-full overflow-y-auto overflow-x-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Section 1a: Sticky Top Navbar */}
-      <header className="sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3.5 sm:gap-3 sm:px-6">
-          <button
-            type="button"
-            onClick={() => scrollTo('top')}
-            className="flex min-w-0 shrink-0 cursor-pointer items-center gap-2 text-left transition-opacity hover:opacity-80 sm:gap-2.5"
-          >
-            <BrandMark size={26} />
-            <span className="truncate text-[15px] font-bold tracking-[-0.025em] text-[var(--text-primary)] sm:text-[15.5px]">
-              RouteTrace
-            </span>
-          </button>
-
-          <nav
-            aria-label="Landing page sections"
-            className="hidden items-center gap-6 text-[13.5px] font-medium text-[var(--text-secondary)] md:flex"
-          >
+    <MotionConfig reducedMotion="user">
+      <div
+        ref={scrollRef}
+        className="rt-smooth-scroll h-full w-full overflow-y-auto overflow-x-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]"
+      >
+        {/* Section 1a: Sticky Top Navbar + Scroll Progress Hairline */}
+        <header className="sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
+          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3.5 sm:gap-3 sm:px-6">
             <button
               type="button"
-              onClick={() => scrollTo('how-it-works')}
-              className="cursor-pointer transition-colors hover:text-[var(--text-primary)]"
+              onClick={() => scrollTo('top')}
+              className="flex min-w-0 shrink-0 cursor-pointer items-center gap-2 text-left transition-opacity hover:opacity-80 sm:gap-2.5"
             >
-              How it works
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollTo('platforms')}
-              className="cursor-pointer transition-colors hover:text-[var(--text-primary)]"
-            >
-              Platforms
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollTo('features')}
-              className="cursor-pointer transition-colors hover:text-[var(--text-primary)]"
-            >
-              Features
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollTo('faq')}
-              className="cursor-pointer transition-colors hover:text-[var(--text-primary)]"
-            >
-              FAQ
-            </button>
-          </nav>
-
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              onClick={onToggleTheme}
-              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="rt-btn-secondary inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full md:h-9 md:w-9"
-            >
-              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              <BrandMark size={26} />
+              <span className="truncate text-[15px] font-bold tracking-[-0.025em] text-[var(--text-primary)] sm:text-[15.5px]">
+                RouteTrace
+              </span>
             </button>
 
-            <button
-              type="button"
-              onClick={onOpenWorkbench}
-              className="rt-btn-primary inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[12.5px] font-semibold sm:px-4 sm:text-[13px] md:h-9"
+            <nav
+              aria-label="Landing page sections"
+              className="hidden items-center gap-6 text-[13.5px] font-medium text-[var(--text-secondary)] md:flex"
             >
-              <span>Open Workbench</span>
-              <ArrowRight className="hidden h-3.5 w-3.5 sm:block" />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main id="top" className="w-full overflow-x-clip">
-        {/* Section 1b: Inset Rounded Warm Orange Hero Card (Option A) */}
-        <div className="px-3 pt-3 sm:px-4 sm:pt-4">
-          <div className="rt-hero-gradient relative mx-auto max-w-[1360px] overflow-hidden rounded-[28px] px-5 pb-24 pt-12 text-center text-white sm:px-10 sm:pb-32 sm:pt-20 md:pt-24">
-            <div className="mx-auto max-w-3xl">
               <button
                 type="button"
-                onClick={onTrySample}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 py-1.5 text-[12px] font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/25 active:scale-[0.98]"
+                onClick={() => scrollTo('how-it-works')}
+                className="cursor-pointer transition-colors hover:text-[var(--text-primary)]"
               >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>New · Multi-platform redirect debugger</span>
-                <ArrowRight className="h-3 w-3" />
+                How it works
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollTo('platforms')}
+                className="cursor-pointer transition-colors hover:text-[var(--text-primary)]"
+              >
+                Platforms
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollTo('features')}
+                className="cursor-pointer transition-colors hover:text-[var(--text-primary)]"
+              >
+                Features
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollTo('faq')}
+                className="cursor-pointer transition-colors hover:text-[var(--text-primary)]"
+              >
+                FAQ
+              </button>
+            </nav>
+
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={onToggleTheme}
+                title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                className="rt-btn-secondary inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full md:h-9 md:w-9"
+              >
+                {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               </button>
 
-              <h1 className="mt-6 text-[36px] font-bold leading-[1.05] tracking-[-0.03em] text-white sm:text-[54px] lg:text-[66px]">
-                The redirect debugger that catches every{' '}
-                <span className="rt-serif-accent text-[1.08em]">loop.</span>
-              </h1>
-
-              <p className="mx-auto mt-5 max-w-2xl text-[15px] leading-[1.6] text-white/90 sm:text-[17.5px]">
-                Paste your broken Netlify, Vercel, Next.js, or Nginx rules. Trace every hop, spot
-                shadowed rules, and translate configs—100% locally in your browser.
-              </p>
-
-              <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-                <button
-                  type="button"
-                  onClick={onOpenWorkbench}
-                  className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-white px-6 text-[14px] font-semibold text-[#09090B] shadow-[0_8px_24px_-8px_rgba(0,0,0,0.28)] transition-all hover:bg-white/95 active:scale-[0.98]"
-                >
-                  <span>Open Workbench</span>
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollTo('how-it-works')}
-                  className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-white/35 bg-white/15 px-6 text-[14px] font-semibold text-white backdrop-blur-sm transition-all hover:bg-white/25 active:scale-[0.98]"
-                >
-                  <Play className="h-3.5 w-3.5 fill-current" />
-                  <span>See how it works</span>
-                </button>
-              </div>
-
-              {/* Trust Micro-Row */}
-              <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 text-[12.5px] font-medium text-white/90">
-                <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="h-4 w-4" />
-                  100% local in browser
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Lock className="h-4 w-4" />
-                  Zero data sent
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Globe className="h-4 w-4" />
-                  4 hosting platforms
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Zap className="h-4 w-4" />
-                  No sign-up required
-                </span>
-              </div>
+              <button
+                type="button"
+                onClick={onOpenWorkbench}
+                className="rt-btn-primary inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[12.5px] font-semibold sm:px-4 sm:text-[13px] md:h-9"
+              >
+                <span>Open Workbench</span>
+                <ArrowRight className="hidden h-3.5 w-3.5 sm:block" />
+              </button>
             </div>
           </div>
-        </div>
+          <motion.div
+            aria-hidden="true"
+            style={{ scaleX: smoothPageProgress, transformOrigin: 'left' }}
+            className="h-[2px] w-full bg-[#EA580C]"
+          />
+        </header>
 
-        {/* Section 2: Overlapping Live Workbench Preview */}
-        <section aria-label="Workbench preview" className="relative z-10 mx-auto -mt-14 max-w-5xl px-4 sm:-mt-22 sm:px-6">
-          <div className="overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] shadow-[0_30px_80px_-34px_rgba(9,9,11,0.28)] dark:shadow-none">
+        <main id="top" className="w-full overflow-x-clip">
+          {/* Section 1b: Inset Rounded Warm Orange Hero Card (Option A) */}
+          <div className="px-3 pt-3 sm:px-4 sm:pt-4">
+            <motion.div
+              initial={{ opacity: 0, y: 14, scale: 0.99 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.55, ease: SMOOTH_EASE }}
+              className="rt-hero-gradient relative mx-auto max-w-[1360px] overflow-hidden rounded-[28px] px-5 pb-24 pt-12 text-center text-white sm:px-10 sm:pb-32 sm:pt-20 md:pt-24"
+            >
+              <div className="mx-auto max-w-3xl">
+                <motion.button
+                  type="button"
+                  onClick={onTrySample}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.45, delay: 0.06, ease: SMOOTH_EASE }}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 py-1.5 text-[12px] font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/25 active:scale-[0.98]"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>New · Multi-platform redirect debugger</span>
+                  <ArrowRight className="h-3 w-3" />
+                </motion.button>
+
+                <motion.h1
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.55, delay: 0.12, ease: SMOOTH_EASE }}
+                  className="mt-6 text-[36px] font-bold leading-[1.05] tracking-[-0.03em] text-white sm:text-[54px] lg:text-[66px]"
+                >
+                  The redirect debugger that catches every{' '}
+                  <span className="rt-serif-accent text-[1.08em]">loop.</span>
+                </motion.h1>
+
+                <motion.p
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.5, delay: 0.2, ease: SMOOTH_EASE }}
+                  className="mx-auto mt-5 max-w-2xl text-[15px] leading-[1.6] text-white/90 sm:text-[17.5px]"
+                >
+                  Paste your broken Netlify, Vercel, Next.js, or Nginx rules. Trace every hop, spot
+                  shadowed rules, and translate configs—100% locally in your browser.
+                </motion.p>
+
+                <motion.div
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.45, delay: 0.28, ease: SMOOTH_EASE }}
+                  className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center"
+                >
+                  <button
+                    type="button"
+                    onClick={onOpenWorkbench}
+                    className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-white px-6 text-[14px] font-semibold text-[#09090B] shadow-[0_8px_24px_-8px_rgba(0,0,0,0.28)] transition-all hover:bg-white/95 active:scale-[0.98]"
+                  >
+                    <span>Open Workbench</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollTo('how-it-works')}
+                    className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-white/35 bg-white/15 px-6 text-[14px] font-semibold text-white backdrop-blur-sm transition-all hover:bg-white/25 active:scale-[0.98]"
+                  >
+                    <Play className="h-3.5 w-3.5 fill-current" />
+                    <span>See how it works</span>
+                  </button>
+                </motion.div>
+
+                {/* Trust Micro-Row */}
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.5, delay: 0.36, ease: SMOOTH_EASE }}
+                  className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 text-[12.5px] font-medium text-white/90"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <ShieldCheck className="h-4 w-4" />
+                    100% local in browser
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Lock className="h-4 w-4" />
+                    Zero data sent
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Globe className="h-4 w-4" />
+                    4 hosting platforms
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Zap className="h-4 w-4" />
+                    No sign-up required
+                  </span>
+                </motion.div>
+              </div>
+            </motion.div>
+          </div>
+
+          {/* Section 2: Overlapping Live Workbench Preview with scroll parallax */}
+          <section
+            ref={previewRef}
+            aria-label="Workbench preview"
+            className="relative z-10 mx-auto -mt-14 max-w-5xl px-4 sm:-mt-22 sm:px-6"
+          >
+            <motion.div
+              style={{ y: previewY, scale: previewScale }}
+              className="overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] shadow-[0_30px_80px_-34px_rgba(9,9,11,0.28)] will-change-transform dark:shadow-none"
+            >
             {/* Browser bar */}
             <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-2.5 sm:px-4">
               <div className="hidden items-center gap-1.5 sm:flex">
@@ -394,19 +464,31 @@ export function IntroPage({
                 </div>
               </div>
             </div>
-          </div>
-        </section>
+            </motion.div>
+          </section>
 
         {/* Section 3a: Problem Marquee */}
         <section aria-label="Common routing bugs" className="pt-20 sm:pt-28">
-          <div className="mx-auto max-w-2xl px-4 text-center">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ duration: 0.5, ease: SMOOTH_EASE }}
+            className="mx-auto max-w-2xl px-4 text-center"
+          >
             <h2 className="text-[28px] font-bold leading-[1.1] tracking-[-0.025em] text-[var(--text-primary)] sm:text-[40px]">
               Everything you are debugging{' '}
               <span className="rt-serif-accent">today.</span>
             </h2>
-          </div>
+          </motion.div>
 
-          <div className="rt-marquee-wrapper relative mt-8 overflow-hidden py-2">
+          <motion.div
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.6, delay: 0.1, ease: SMOOTH_EASE }}
+            className="rt-marquee-wrapper relative mt-8 overflow-hidden py-2"
+          >
             <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-[var(--bg-canvas)] to-transparent sm:w-24" />
             <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-[var(--bg-canvas)] to-transparent sm:w-24" />
             <div className="rt-marquee-track gap-3 px-3">
@@ -419,12 +501,18 @@ export function IntroPage({
                 </span>
               ))}
             </div>
-          </div>
+          </motion.div>
         </section>
 
         {/* Section 3b: 4-Platform Convergence Diagram */}
         <section id="platforms" aria-label="Supported platforms" className="mx-auto max-w-5xl scroll-mt-16 px-4 pt-20 sm:px-6 sm:pt-28">
-          <div className="mx-auto max-w-2xl text-center">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ duration: 0.55, ease: SMOOTH_EASE }}
+            className="mx-auto max-w-2xl text-center"
+          >
             <span className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-1 text-[12px] font-medium text-[var(--text-secondary)]">
               One debugger instead of four docs
             </span>
@@ -432,15 +520,19 @@ export function IntroPage({
               Four platforms in.{' '}
               <span className="rt-serif-accent">One</span> RouteTrace out.
             </h2>
-          </div>
+          </motion.div>
 
           <div className="mt-12 grid grid-cols-1 items-center gap-6 md:grid-cols-[1fr_92px_auto_92px_1fr] md:gap-0">
             {/* Left: 4 Platforms */}
             <div className="grid grid-cols-2 gap-2.5 md:flex md:flex-col md:gap-3">
-              {PLATFORMS.map((p) => (
-                <div
+              {PLATFORMS.map((p, i) => (
+                <motion.div
                   key={p.name}
-                  className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-3 sm:px-4"
+                  initial={{ opacity: 0, x: -16 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true, amount: 0.25 }}
+                  transition={{ duration: 0.45, delay: i * 0.06, ease: SMOOTH_EASE }}
+                  className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-3 transition-transform duration-200 hover:-translate-y-0.5 sm:px-4"
                 >
                   <span className="truncate text-[13px] font-semibold text-[var(--text-primary)] sm:text-[13.5px]">
                     {p.name}
@@ -448,66 +540,84 @@ export function IntroPage({
                   <code className="hidden shrink-0 rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--text-muted)] sm:inline">
                     {p.file}
                   </code>
-                </div>
+                </motion.div>
               ))}
             </div>
 
-            {/* Curved SVG connectors left -> center */}
+            {/* Curved SVG connectors left -> center (draw on scroll) */}
             <svg
               viewBox="0 0 92 240"
               fill="none"
               aria-hidden="true"
               className="hidden h-[240px] w-[92px] md:block"
             >
-              {[24, 88, 152, 216].map((y) => (
-                <path
+              {[24, 88, 152, 216].map((y, i) => (
+                <motion.path
                   key={y}
                   d={`M 0 ${y} C 46 ${y}, 46 120, 92 120`}
                   stroke="var(--border-strong)"
                   strokeWidth="1.5"
+                  initial={{ pathLength: 0, opacity: 0.25 }}
+                  whileInView={{ pathLength: 1, opacity: 1 }}
+                  viewport={{ once: true, amount: 0.25 }}
+                  transition={{ duration: 0.7, delay: 0.1 + i * 0.06, ease: SMOOTH_EASE }}
                 />
               ))}
             </svg>
 
             {/* Center Emblem */}
-            <div className="mx-auto flex flex-col items-center gap-2">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.88 }}
+              whileInView={{ opacity: 1, scale: 1 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.5, delay: 0.18, ease: SMOOTH_EASE }}
+              className="mx-auto flex flex-col items-center gap-2"
+            >
               <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] shadow-[0_14px_34px_-16px_rgba(9,9,11,0.2)] dark:shadow-none">
                 <BrandMark size={44} />
               </div>
               <span className="font-mono text-[11px] font-medium text-[var(--text-muted)]">
                 RouteTrace Engine
               </span>
-            </div>
+            </motion.div>
 
-            {/* Curved SVG connectors center -> right */}
+            {/* Curved SVG connectors center -> right (draw on scroll) */}
             <svg
               viewBox="0 0 92 240"
               fill="none"
               aria-hidden="true"
               className="hidden h-[240px] w-[92px] md:block"
             >
-              {[24, 88, 152, 216].map((y) => (
-                <path
+              {[24, 88, 152, 216].map((y, i) => (
+                <motion.path
                   key={y}
                   d={`M 0 120 C 46 120, 46 ${y}, 92 ${y}`}
                   stroke="var(--border-strong)"
                   strokeWidth="1.5"
+                  initial={{ pathLength: 0, opacity: 0.25 }}
+                  whileInView={{ pathLength: 1, opacity: 1 }}
+                  viewport={{ once: true, amount: 0.25 }}
+                  transition={{ duration: 0.7, delay: 0.24 + i * 0.06, ease: SMOOTH_EASE }}
                 />
               ))}
             </svg>
 
             {/* Right: 4 Outputs */}
             <div className="grid grid-cols-2 gap-2.5 md:flex md:flex-col md:gap-3">
-              {OUTPUTS.map((out) => {
+              {OUTPUTS.map((out, i) => {
                 const Icon = out.icon;
                 return (
-                  <div
+                  <motion.div
                     key={out.label}
-                    className="flex min-w-0 items-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-3 text-[13px] font-semibold text-[var(--text-primary)] sm:gap-2.5 sm:px-4 sm:text-[13.5px]"
+                    initial={{ opacity: 0, x: 16 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true, amount: 0.25 }}
+                    transition={{ duration: 0.45, delay: 0.16 + i * 0.06, ease: SMOOTH_EASE }}
+                    className="flex min-w-0 items-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-3 text-[13px] font-semibold text-[var(--text-primary)] transition-transform duration-200 hover:-translate-y-0.5 sm:gap-2.5 sm:px-4 sm:text-[13.5px]"
                   >
                     <Icon className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
                     <span className="truncate">{out.label}</span>
-                  </div>
+                  </motion.div>
                 );
               })}
             </div>
@@ -515,24 +625,34 @@ export function IntroPage({
         </section>
 
         {/* Section 4: Sticky Act I–IV Scrollytelling */}
-        <IntroScrollytelling onOpenWorkbench={onOpenWorkbench} />
+        <IntroScrollytelling onOpenWorkbench={onOpenWorkbench} scrollContainerRef={scrollRef} />
 
         {/* Section 5a: 4-Column Feature Grid */}
         <section id="features" aria-label="Key features" className="mx-auto max-w-6xl scroll-mt-16 px-4 py-16 sm:px-6 md:py-24">
-          <div className="mx-auto max-w-2xl text-center">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ duration: 0.5, ease: SMOOTH_EASE }}
+            className="mx-auto max-w-2xl text-center"
+          >
             <h2 className="text-[28px] font-bold leading-[1.1] tracking-[-0.025em] text-[var(--text-primary)] sm:text-[42px]">
               Built for fast,{' '}
               <span className="rt-serif-accent">honest</span> debugging.
             </h2>
-          </div>
+          </motion.div>
 
           <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {FEATURES.map((f) => {
+            {FEATURES.map((f, i) => {
               const Icon = f.icon;
               return (
-                <div
+                <motion.div
                   key={f.title}
-                  className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-5"
+                  initial={{ opacity: 0, y: 22 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.48, delay: i * 0.07, ease: SMOOTH_EASE }}
+                  className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--border-strong)]"
                 >
                   <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-primary)]">
                     <Icon className="h-4.5 w-4.5" />
@@ -543,7 +663,7 @@ export function IntroPage({
                   <p className="mt-2 text-[13px] leading-[1.6] text-[var(--text-secondary)]">
                     {f.description}
                   </p>
-                </div>
+                </motion.div>
               );
             })}
           </div>
@@ -552,7 +672,12 @@ export function IntroPage({
         {/* Section 5b: 2-Column FAQ Accordion */}
         <section id="faq" aria-label="Frequently asked questions" className="mx-auto max-w-6xl scroll-mt-16 px-4 py-16 sm:px-6 md:py-24">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-[36%_minmax(0,1fr)]">
-            <div>
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.5, ease: SMOOTH_EASE }}
+            >
               <h2 className="text-[28px] font-bold leading-[1.1] tracking-[-0.025em] text-[var(--text-primary)] sm:text-[38px]">
                 Frequently asked{' '}
                 <span className="rt-serif-accent">questions.</span>
@@ -560,9 +685,15 @@ export function IntroPage({
               <p className="mt-3 text-[14.5px] leading-[1.6] text-[var(--text-secondary)]">
                 Clear answers about privacy, supported rule formats, and shareable debug links.
               </p>
-            </div>
+            </motion.div>
 
-            <div className="divide-y divide-[var(--border-hairline)] rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.5, delay: 0.08, ease: SMOOTH_EASE }}
+              className="divide-y divide-[var(--border-hairline)] rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
+            >
               {FAQS.map((item, idx) => {
                 const isOpen = openFaq === idx;
                 return (
@@ -575,7 +706,7 @@ export function IntroPage({
                     >
                       <span>{item.q}</span>
                       <ChevronDown
-                        className={`h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform duration-150 ${
+                        className={`h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform duration-200 ${
                           isOpen ? 'rotate-180' : ''
                         }`}
                       />
@@ -586,7 +717,7 @@ export function IntroPage({
                           initial={{ height: 0, opacity: 0 }}
                           animate={{ height: 'auto', opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                          transition={{ duration: 0.22, ease: SMOOTH_EASE }}
                           className="overflow-hidden"
                         >
                           <p className="px-5 pb-4 text-[13.5px] leading-[1.65] text-[var(--text-secondary)]">
@@ -598,13 +729,19 @@ export function IntroPage({
                   </div>
                 );
               })}
-            </div>
+            </motion.div>
           </div>
         </section>
 
         {/* Section 5c: Bottom Rounded CTA Card */}
         <section className="px-3 pb-12 sm:px-4 sm:pb-16">
-          <div className="rt-hero-gradient mx-auto max-w-[1360px] rounded-[28px] px-6 py-16 text-center text-white sm:px-10 sm:py-20">
+          <motion.div
+            initial={{ opacity: 0, y: 24, scale: 0.98 }}
+            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.55, ease: SMOOTH_EASE }}
+            className="rt-hero-gradient mx-auto max-w-[1360px] rounded-[28px] px-6 py-16 text-center text-white sm:px-10 sm:py-20"
+          >
             <h2 className="mx-auto max-w-2xl text-[32px] font-bold leading-[1.08] tracking-[-0.03em] text-white sm:text-[50px]">
               Debug your redirects the{' '}
               <span className="rt-serif-accent text-[1.08em]">calm</span> way.
@@ -629,12 +766,18 @@ export function IntroPage({
                 <span>Try Sample Config</span>
               </button>
             </div>
-          </div>
+          </motion.div>
         </section>
       </main>
 
       {/* Clean Footer */}
-      <footer className="border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
+      <motion.footer
+        initial={{ opacity: 0 }}
+        whileInView={{ opacity: 1 }}
+        viewport={{ once: true, amount: 0.4 }}
+        transition={{ duration: 0.45, ease: SMOOTH_EASE }}
+        className="border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
+      >
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-[12.5px] text-[var(--text-muted)] sm:flex-row sm:px-6">
           <div className="flex items-center gap-2.5">
             <BrandMark size={22} />
@@ -675,7 +818,8 @@ export function IntroPage({
             </a>
           </div>
         </div>
-      </footer>
-    </div>
+      </motion.footer>
+      </div>
+    </MotionConfig>
   );
 }

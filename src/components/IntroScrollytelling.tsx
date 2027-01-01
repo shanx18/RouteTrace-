@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
 import {
   AlertOctagon,
   AlertTriangle,
@@ -57,6 +57,7 @@ const ACTS: ActSpec[] = [
 
 export interface IntroScrollytellingProps {
   onOpenWorkbench: () => void;
+  scrollContainerRef?: RefObject<HTMLDivElement | null>;
 }
 
 function ActMockup({ actIndex }: { actIndex: number }) {
@@ -258,13 +259,31 @@ function ActMockup({ actIndex }: { actIndex: number }) {
   );
 }
 
-export function IntroScrollytelling({ onOpenWorkbench }: IntroScrollytellingProps) {
+const SMOOTH_EASE = [0.22, 1, 0.36, 1] as const;
+
+export function IntroScrollytelling({
+  onOpenWorkbench,
+  scrollContainerRef,
+}: IntroScrollytellingProps) {
   const [activeAct, setActiveAct] = useState(0);
   const actRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const timelineRef = useRef<HTMLDivElement | null>(null);
+
+  const { scrollYProgress: railProgress } = useScroll({
+    target: timelineRef,
+    container: scrollContainerRef,
+    offset: ['start 72%', 'end 52%'],
+  });
+  const smoothRailScale = useSpring(railProgress, {
+    stiffness: 160,
+    damping: 30,
+    restDelta: 0.001,
+  });
 
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return;
 
+    const rootEl = scrollContainerRef?.current ?? null;
     const stepObs = new IntersectionObserver(
       (entries) => {
         const visible = entries
@@ -275,7 +294,7 @@ export function IntroScrollytelling({ onOpenWorkbench }: IntroScrollytellingProp
           if (Number.isFinite(idx)) setActiveAct(idx);
         }
       },
-      { rootMargin: '-28% 0px -38% 0px', threshold: [0.2, 0.5, 0.8] },
+      { root: rootEl, rootMargin: '-28% 0px -38% 0px', threshold: [0.15, 0.45, 0.75] },
     );
 
     actRefs.current.forEach((el) => {
@@ -285,7 +304,7 @@ export function IntroScrollytelling({ onOpenWorkbench }: IntroScrollytellingProp
     return () => {
       stepObs.disconnect();
     };
-  }, []);
+  }, [scrollContainerRef]);
 
   const currentAct = ACTS[activeAct] ?? ACTS[0];
 
@@ -304,7 +323,13 @@ export function IntroScrollytelling({ onOpenWorkbench }: IntroScrollytellingProp
       className="relative mx-auto w-full max-w-6xl scroll-mt-16 px-4 py-20 sm:px-6 md:py-28"
     >
       {/* Section Header */}
-      <div className="mx-auto max-w-2xl text-center">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.3 }}
+        transition={{ duration: 0.55, ease: SMOOTH_EASE }}
+        className="mx-auto max-w-2xl text-center"
+      >
         <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-1 text-[12px] font-medium text-[var(--text-secondary)]">
           How it works
         </span>
@@ -315,7 +340,7 @@ export function IntroScrollytelling({ onOpenWorkbench }: IntroScrollytellingProp
         <p className="mt-3 text-[15px] leading-[1.6] text-[var(--text-secondary)] sm:text-[16px]">
           Scroll through a real redirect debugging session—or skip straight into the empty Workbench.
         </p>
-      </div>
+      </motion.div>
 
       {/* Mobile / Tablet compact Act Switcher */}
       <div className="mt-8 flex items-center gap-1 overflow-x-auto rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-1 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden">
@@ -326,13 +351,20 @@ export function IntroScrollytelling({ onOpenWorkbench }: IntroScrollytellingProp
               key={act.id}
               type="button"
               onClick={() => setActiveAct(idx)}
-              className={`min-h-[40px] flex-1 shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3 text-[12px] font-semibold transition-all active:scale-[0.98] ${
+              className={`relative min-h-[40px] flex-1 shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3 text-[12px] font-semibold transition-colors active:scale-[0.98] ${
                 isActive
-                  ? 'lg-active-lens text-[var(--text-primary)]'
+                  ? 'text-[var(--text-primary)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
-              {act.label}
+              {isActive && (
+                <motion.span
+                  layoutId="mobile-act-pill"
+                  transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+                  className="lg-active-lens absolute inset-0 rounded-full"
+                />
+              )}
+              <span className="relative z-10">{act.label}</span>
             </button>
           );
         })}
@@ -340,32 +372,53 @@ export function IntroScrollytelling({ onOpenWorkbench }: IntroScrollytellingProp
 
       {/* Mobile active narrative card */}
       <div className="mt-4 lg:hidden">
-        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-primary)]">
-              {currentAct.label}
-            </span>
-            <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
-              {activeAct + 1} / {ACTS.length}
-            </span>
-          </div>
-          <h3 className="mt-3 text-[18px] font-bold tracking-[-0.02em] text-[var(--text-primary)]">
-            {currentAct.title}
-          </h3>
-          <p className="mt-1.5 text-[14px] leading-[1.6] text-[var(--text-secondary)]">
-            {currentAct.description}
-          </p>
+        <div className="overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentAct.id}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.24, ease: SMOOTH_EASE }}
+            >
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-primary)]">
+                  {currentAct.label}
+                </span>
+                <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                  {activeAct + 1} / {ACTS.length}
+                </span>
+              </div>
+              <h3 className="mt-3 text-[18px] font-bold tracking-[-0.02em] text-[var(--text-primary)]">
+                {currentAct.title}
+              </h3>
+              <p className="mt-1.5 text-[14px] leading-[1.6] text-[var(--text-secondary)]">
+                {currentAct.description}
+              </p>
+            </motion.div>
+          </AnimatePresence>
         </div>
       </div>
 
       {/* Two-Column Desktop Sticky Scrollytelling (35% left narrative / 65% sticky mockup) */}
       <div className="mt-6 grid grid-cols-1 gap-8 lg:mt-14 lg:grid-cols-[35%_minmax(0,1fr)] lg:gap-12">
         {/* Left Narrative Column (Desktop) */}
-        <div className="hidden lg:flex lg:flex-col">
+        <div ref={timelineRef} className="relative hidden lg:flex lg:flex-col">
+          {/* Continuous scroll-linked vertical progress rail */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-12 left-[15px] top-12 w-[2px] overflow-hidden rounded-full bg-[var(--border-hairline)]"
+          >
+            <motion.div
+              style={{ scaleY: smoothRailScale, transformOrigin: 'top' }}
+              className="h-full w-full bg-[var(--brand-primary)]"
+            />
+          </div>
+
           {ACTS.map((act, idx) => {
             const isActive = activeAct === idx;
             return (
-              <div
+              <motion.div
                 key={act.id}
                 ref={(el) => {
                   actRefs.current[idx] = el;
@@ -380,30 +433,37 @@ export function IntroScrollytelling({ onOpenWorkbench }: IntroScrollytellingProp
                     handleSelectAct(idx);
                   }
                 }}
-                className="group relative flex min-h-[240px] cursor-pointer items-center gap-5 py-8 text-left"
+                initial={{ opacity: 0, x: -12 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.48, delay: idx * 0.05, ease: SMOOTH_EASE }}
+                className="group relative flex min-h-[250px] cursor-pointer items-center gap-5 py-8 text-left"
               >
-                {/* Vertical Progress Rail */}
-                <div className="flex flex-col items-center self-stretch">
-                  <div
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border font-mono text-[11px] font-semibold transition-colors ${
+                {/* Step Node */}
+                <div className="relative z-10 flex shrink-0 flex-col items-center">
+                  <motion.div
+                    animate={{
+                      scale: isActive ? 1.08 : 1,
+                    }}
+                    transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border font-mono text-[11px] font-semibold transition-colors duration-200 ${
                       isActive
-                        ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--bg-canvas)]'
+                        ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--bg-canvas)] shadow-[0_0_0_4px_var(--bg-canvas)]'
                         : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-muted)] group-hover:border-[var(--border-strong)] group-hover:text-[var(--text-primary)]'
                     }`}
                   >
                     {act.roman}
-                  </div>
-                  {idx < ACTS.length - 1 && (
-                    <div
-                      className={`mt-2 w-px flex-1 transition-colors ${
-                        idx < activeAct ? 'bg-[var(--brand-primary)]' : 'bg-[var(--border-hairline)]'
-                      }`}
-                    />
-                  )}
+                  </motion.div>
                 </div>
 
                 {/* Narrative Copy */}
-                <div className={`transition-opacity duration-200 ${isActive ? 'opacity-100' : 'opacity-45 group-hover:opacity-75'}`}>
+                <div
+                  className={`transition-all duration-300 ${
+                    isActive
+                      ? 'translate-x-1 opacity-100'
+                      : 'translate-x-0 opacity-45 group-hover:opacity-75'
+                  }`}
+                >
                   <div className="flex items-center gap-2">
                     <span className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-primary)]">
                       {act.label}
@@ -419,13 +479,19 @@ export function IntroScrollytelling({ onOpenWorkbench }: IntroScrollytellingProp
                     {act.description}
                   </p>
                 </div>
-              </div>
+              </motion.div>
             );
           })}
         </div>
 
         {/* Right Sticky Live Browser Mockup */}
-        <div className="lg:sticky lg:top-24 lg:self-start">
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.55, ease: SMOOTH_EASE }}
+          className="lg:sticky lg:top-24 lg:self-start"
+        >
           <div className="overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] shadow-[0_24px_64px_-32px_rgba(9,9,11,0.18)] dark:shadow-none">
             {/* Browser Chrome */}
             <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-2.5 sm:px-4">
@@ -447,17 +513,17 @@ export function IntroScrollytelling({ onOpenWorkbench }: IntroScrollytellingProp
               <AnimatePresence mode="wait">
                 <motion.div
                   key={currentAct.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                  initial={{ opacity: 0, y: 14, scale: 0.985 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -10, scale: 0.985 }}
+                  transition={{ duration: 0.3, ease: SMOOTH_EASE }}
                 >
                   <ActMockup actIndex={activeAct} />
                 </motion.div>
               </AnimatePresence>
             </div>
           </div>
-        </div>
+        </motion.div>
       </div>
 
       {/* Section-scoped Skip Demo pill — unobstructed below the mockup on mobile/tablet, floating sticky inside #how-it-works on desktop */}
