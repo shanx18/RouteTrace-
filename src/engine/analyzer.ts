@@ -1,5 +1,12 @@
 import type { Diagnostic, ParseResult, RouteRule } from './types';
-import { applyDestination, compilePattern, matchRule, parseInputUrl } from './matcher';
+import {
+  applyDestination,
+  compilePattern,
+  isUnsafeRegex,
+  matchRule,
+  MAX_PATTERN_LENGTH,
+  parseInputUrl,
+} from './matcher';
 
 /**
  * Generates a concrete sample pathname that matches a rule's source pattern.
@@ -195,12 +202,22 @@ export function analyzeConfig(parseResult: ParseResult): Diagnostic[] {
   for (const rule of rules) {
     const compiled = compilePattern(rule);
     if (!compiled) {
+      const tooLong = rule.source.trim().length > MAX_PATTERN_LENGTH;
+      const unsafe = Boolean(rule.isRegex && isUnsafeRegex(rule.source.trim()));
       diagnostics.push({
         id: nextId('regex'),
         severity: 'error',
         category: 'regex-warning',
-        title: 'Invalid Pattern / Regex',
-        message: `Could not compile pattern "${rule.source}". Check parentheses, escapes, or syntax.`,
+        title: tooLong
+          ? 'Pattern Too Long'
+          : unsafe
+            ? 'Unsafe Regex Blocked (ReDoS Risk)'
+            : 'Invalid Pattern / Regex',
+        message: tooLong
+          ? `Pattern exceeds maximum allowed length of ${MAX_PATTERN_LENGTH} characters.`
+          : unsafe
+            ? `Regex "${rule.source}" was blocked due to potential catastrophic backtracking (ReDoS). Simplify nested quantifiers or ambiguous repeated alternations.`
+            : `Could not compile pattern "${rule.source}". Check parentheses, escapes, or syntax.`,
         line: rule.line,
         endLine: rule.endLine,
         ruleId: rule.id,

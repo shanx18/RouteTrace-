@@ -454,24 +454,26 @@ function createEditorTheme(isDark: boolean) {
         boxShadow: `inset 2px 0 0 0 ${isDark ? '#FBBF24' : '#B45309'}`,
       },
       '.rt-cm-jump-a': {
-        animation: 'rt-jump-pulse-a 1.2s ease-out forwards',
-        boxShadow: `inset 2.5px 0 0 0 ${isDark ? '#FAFAFA' : '#18181B'}`,
+        animation: 'rt-jump-pulse-a 1.4s ease-out forwards',
+        boxShadow: 'inset 3px 0 0 0 #EA580C',
       },
       '.rt-cm-jump-b': {
-        animation: 'rt-jump-pulse-b 1.2s ease-out forwards',
-        boxShadow: `inset 2.5px 0 0 0 ${isDark ? '#FAFAFA' : '#18181B'}`,
+        animation: 'rt-jump-pulse-b 1.4s ease-out forwards',
+        boxShadow: 'inset 3px 0 0 0 #EA580C',
       },
       '@keyframes rt-dot-pulse': {
         '0%, 100%': { opacity: 1 },
         '50%': { opacity: 0.45 },
       },
       '@keyframes rt-jump-pulse-a': {
-        '0%': { backgroundColor: isDark ? 'rgba(250, 250, 250, 0.16)' : 'rgba(24, 24, 27, 0.10)' },
-        '100%': { backgroundColor: isDark ? 'rgba(250, 250, 250, 0.04)' : 'rgba(24, 24, 27, 0.03)' },
+        '0%': { backgroundColor: isDark ? 'rgba(249, 115, 22, 0.34)' : 'rgba(249, 115, 22, 0.24)' },
+        '40%': { backgroundColor: isDark ? 'rgba(249, 115, 22, 0.20)' : 'rgba(249, 115, 22, 0.14)' },
+        '100%': { backgroundColor: isDark ? 'rgba(249, 115, 22, 0.08)' : 'rgba(249, 115, 22, 0.06)' },
       },
       '@keyframes rt-jump-pulse-b': {
-        '0%': { backgroundColor: isDark ? 'rgba(250, 250, 250, 0.16)' : 'rgba(24, 24, 27, 0.10)' },
-        '100%': { backgroundColor: isDark ? 'rgba(250, 250, 250, 0.04)' : 'rgba(24, 24, 27, 0.03)' },
+        '0%': { backgroundColor: isDark ? 'rgba(249, 115, 22, 0.34)' : 'rgba(249, 115, 22, 0.24)' },
+        '40%': { backgroundColor: isDark ? 'rgba(249, 115, 22, 0.20)' : 'rgba(249, 115, 22, 0.14)' },
+        '100%': { backgroundColor: isDark ? 'rgba(249, 115, 22, 0.08)' : 'rgba(249, 115, 22, 0.06)' },
       },
     },
     { dark: isDark },
@@ -644,20 +646,20 @@ export function ConfigEditor({
       className="flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden bg-[var(--bg-canvas)]"
     >
       {/* Flat Header Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2">
         <div className="flex min-w-0 items-center gap-2">
-          <div className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-[11.5px] font-medium text-[var(--text-primary)]">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-1 font-mono text-[11.5px] font-medium text-[var(--text-primary)]">
             <FileCode2 className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
             <span>{meta.filename}</span>
           </div>
-          <span className="hidden font-mono text-[11px] text-[var(--text-muted)] sm:inline">
+          <span className="hidden font-mono text-[11px] tabular-nums text-[var(--text-muted)] sm:inline">
             {value.length === 0 ? 'empty' : `${lineCount} lines · ${ruleCount} ${ruleCount === 1 ? 'rule' : 'rules'}`}
           </span>
         </div>
 
         <div className="flex items-center gap-2">
           {/* Diagnostic Summary Counts */}
-          <div className="flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2.5 py-0.5 font-mono text-[11px]">
+          <div className="flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-1 font-mono text-[11px] tabular-nums">
             <span
               className={`inline-flex items-center gap-1 ${counts.errors > 0 ? 'text-[var(--status-err)]' : 'text-[var(--text-muted)]'}`}
               title={`${counts.errors} error${counts.errors === 1 ? '' : 's'}`}
@@ -685,7 +687,7 @@ export function ConfigEditor({
             <button
               type="button"
               onClick={onFormatOrReset}
-              className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2 text-[11.5px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              className="rt-btn-secondary inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12px] font-medium md:h-[30px] md:px-2.5 md:text-[11.5px]"
               title={`${resetLabel} configuration`}
             >
               <RotateCcw className="h-3 w-3" />
@@ -725,11 +727,11 @@ export function ConfigEditor({
       </div>
 
       {/* Single-line Legend Footer */}
-      <div className="flex min-w-0 items-center justify-between gap-2 overflow-hidden border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-1.5 text-[11px]">
-        <div className="flex shrink-0 items-center gap-3 whitespace-nowrap text-[var(--text-secondary)]">
+      <div className="flex min-w-0 items-center justify-between gap-2 overflow-hidden border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-[10.5px] sm:text-[11px]">
+        <div className="flex min-w-0 shrink items-center gap-2 overflow-hidden whitespace-nowrap text-[var(--text-secondary)] sm:gap-3">
           <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--status-err)]" />
-            Loop / Error
+            <span>Loop<span className="hidden sm:inline"> / Error</span></span>
           </span>
           <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--status-warn)]" />

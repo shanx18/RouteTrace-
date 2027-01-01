@@ -23,15 +23,11 @@ export interface UrlTesterBarProps {
   quickUrls?: QuickTestUrl[];
 }
 
-const QUICK_CHIP_TONE: Record<NonNullable<QuickTestUrl['tone']>, string> = {
-  emerald:
-    'border-[var(--status-ok)]/25 bg-[var(--status-ok-bg)] text-[var(--status-ok)] hover:border-[var(--status-ok)]/45',
-  amber:
-    'border-[var(--status-warn)]/25 bg-[var(--status-warn-bg)] text-[var(--status-warn)] hover:border-[var(--status-warn)]/45',
-  rose:
-    'border-[var(--status-err)]/25 bg-[var(--status-err-bg)] text-[var(--status-err)] hover:border-[var(--status-err)]/45',
-  cyan:
-    'border-[var(--status-info)]/25 bg-[var(--status-info-bg)] text-[var(--status-info)] hover:border-[var(--status-info)]/45',
+const QUICK_CHIP_DOT: Record<NonNullable<QuickTestUrl['tone']>, string> = {
+  emerald: 'bg-[var(--status-ok)]',
+  amber: 'bg-[var(--status-warn)]',
+  rose: 'bg-[var(--status-err)]',
+  cyan: 'bg-[var(--status-info)]',
 };
 
 interface OutcomeStyle {
@@ -160,14 +156,14 @@ export function UrlTesterBar({
   };
 
   return (
-    <div className="flex w-full flex-col gap-2">
-      <div className="flex w-full shrink-0 flex-wrap items-center gap-2">
+    <div className="flex w-full min-w-0 flex-col gap-2">
+      <div className="flex w-full min-w-0 shrink-0 flex-wrap items-center gap-2">
         {/* Monospace URL input form */}
         <form
           onSubmit={handleFormSubmit}
-          className="rt-focus-glow flex min-w-0 flex-1 basis-[210px] items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-1 pl-2.5 pr-1 transition-[border-color,box-shadow] duration-150"
+          className="rt-focus-glow flex h-11 w-full min-w-0 flex-1 basis-[240px] flex-nowrap items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] pl-2.5 pr-1 transition-[border-color,box-shadow] duration-150 md:h-10 md:gap-2 md:pl-3 md:pr-1"
         >
-          <span className="shrink-0 rounded border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-[0.04em] text-[var(--text-secondary)]">
+          <span className="shrink-0 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10px] font-semibold tracking-[0.04em] text-[var(--text-secondary)]">
             GET
           </span>
           <input
@@ -178,8 +174,8 @@ export function UrlTesterBar({
             autoComplete="off"
             enterKeyHint="go"
             aria-label="Test request URL"
-            placeholder="https://example.com/path/to/test"
-            className="w-full min-w-0 bg-transparent font-mono text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+            placeholder="https://example.com/path"
+            className="min-w-0 flex-1 bg-transparent pr-2 font-mono text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
           {onResetUrl && (
             <button
@@ -187,16 +183,16 @@ export function UrlTesterBar({
               onClick={onResetUrl}
               title="Clear URL"
               aria-label="Clear URL"
-              className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--text-muted)] transition-all duration-150 hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] active:scale-[0.98] md:h-7 md:w-7"
             >
-              <RotateCcw className="h-3 w-3" />
+              <RotateCcw className="h-3.5 w-3.5 md:h-3 md:w-3" />
             </button>
           )}
           <button
             type="submit"
             title="Trace URL (Enter)"
             aria-label="Trace URL"
-            className="rt-btn-primary inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-md px-2.5 text-[11.5px] font-medium transition-colors"
+            className="rt-btn-primary inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 text-[12px] font-medium md:h-8 md:px-3"
           >
             <CornerDownLeft className="h-3 w-3 shrink-0" />
             <span>Run</span>
@@ -205,7 +201,7 @@ export function UrlTesterBar({
 
         {/* Live evaluation telemetry pills */}
         {hasUrl ? (
-          <div className="flex shrink-0 items-center gap-1.5 tabular-nums">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 tabular-nums">
             <span
               className={`inline-flex h-7 items-center rounded-full border px-2.5 font-mono text-[11px] font-semibold tracking-[0.02em] ${meta.statusClass}`}
               title="Final evaluated HTTP status"
@@ -214,25 +210,38 @@ export function UrlTesterBar({
             </span>
 
             <span
-              className={`inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11.5px] font-medium ${meta.pillClass}`}
+              className={`inline-flex h-7 max-w-full items-center gap-1.5 rounded-full border px-2.5 text-[11.5px] font-medium ${meta.pillClass}`}
             >
               <OutcomeIcon className="h-3.5 w-3.5 shrink-0" />
-              <span className="whitespace-nowrap">{meta.label}</span>
+              <span className="whitespace-nowrap">
+                {trace.isCatchAllMatch ? 'Catch-all only' : meta.label}
+              </span>
             </span>
 
             <span
-              className="hidden h-7 items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 font-mono text-[11px] font-medium text-[var(--text-secondary)] sm:inline-flex"
-              title={`${hopCount} rule match${hopCount === 1 ? '' : 'es'}, ${trace.totalRedirects} redirect${trace.totalRedirects === 1 ? '' : 's'}`}
+              className="inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 font-mono text-[11px] font-medium text-[var(--text-secondary)]"
+              title={`${trace.totalRedirects} redirect${trace.totalRedirects === 1 ? '' : 's'} + ${trace.totalRewrites} rewrite${trace.totalRewrites === 1 ? '' : 's'} = ${trace.totalSteps} step${trace.totalSteps === 1 ? '' : 's'}`}
             >
-              <GitBranch className="h-3 w-3 text-[var(--status-info)]" />
-              {hopCount} {hopCount === 1 ? 'hop' : 'hops'}
+              <GitBranch className="h-3 w-3 shrink-0 text-[var(--status-info)]" />
+              {trace.totalRedirects > 0 || trace.totalRewrites > 0 ? (
+                <>
+                  <span className="sm:hidden">
+                    {`${trace.totalRedirects}R + ${trace.totalRewrites}RW = ${trace.totalSteps}`}
+                  </span>
+                  <span className="hidden sm:inline">
+                    {`${trace.totalRedirects} ${trace.totalRedirects === 1 ? 'redirect' : 'redirects'} + ${trace.totalRewrites} ${trace.totalRewrites === 1 ? 'rewrite' : 'rewrites'} = ${trace.totalSteps} ${trace.totalSteps === 1 ? 'step' : 'steps'}`}
+                  </span>
+                </>
+              ) : (
+                `${hopCount} ${hopCount === 1 ? 'hop' : 'hops'}`
+              )}
             </span>
 
             <span
               className="hidden h-7 items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 font-mono text-[11px] font-medium text-[var(--text-secondary)] md:inline-flex"
               title="Client-side trace evaluation time"
             >
-              <Clock className="h-3 w-3" />
+              <Clock className="h-3 w-3 shrink-0" />
               {formattedTime}
             </span>
           </div>
@@ -245,25 +254,51 @@ export function UrlTesterBar({
         )}
       </div>
 
-      {/* Quick-test URL chips (only rendered when a sample is explicitly loaded) */}
+      {/* Input normalization / ignored #hash warnings */}
+      {hasUrl && trace.warnings.length > 0 && (
+        <div className="flex min-w-0 max-w-full flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center" data-url-warnings>
+          {trace.warnings.map((w, idx) => (
+            <span
+              key={idx}
+              className="block min-w-0 max-w-full rounded-xl border border-[var(--status-warn)]/30 bg-[var(--status-warn-bg)] px-2.5 py-1 text-[11px] font-medium leading-[1.35] text-[var(--status-warn)] [overflow-wrap:anywhere]"
+            >
+              {w}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* Quick-test URL chips: single horizontally scrollable row, zero orphan wraps */}
       {quickUrls && quickUrls.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-0.5 text-[11px] font-medium text-[var(--text-muted)]">
+        <div
+          className="flex w-full min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          data-try-row
+        >
+          <span className="shrink-0 whitespace-nowrap pr-0.5 text-[11px] font-medium text-[var(--text-muted)]">
             Try:
           </span>
           {quickUrls.map((chip) => {
             const isActive = url === chip.url;
-            const toneCls = QUICK_CHIP_TONE[chip.tone ?? 'cyan'];
+            const dotCls = QUICK_CHIP_DOT[chip.tone ?? 'cyan'];
             return (
               <button
                 key={chip.label + chip.url}
                 type="button"
                 onClick={() => onUrlChange(chip.url)}
-                className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${toneCls} ${
-                  isActive ? 'ring-1 ring-[var(--border-strong)]' : ''
-                }`}
+                aria-pressed={isActive}
                 title={chip.url}
+                className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[11.5px] font-medium transition-all duration-150 active:scale-[0.98] md:h-7 md:px-2.5 md:text-[11px] ${
+                  isActive
+                    ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--bg-canvas)]'
+                    : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
+                }`}
               >
+                <span
+                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                    isActive ? 'bg-current opacity-85' : dotCls
+                  }`}
+                  aria-hidden="true"
+                />
                 <span>{chip.label}</span>
               </button>
             );

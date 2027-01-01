@@ -140,8 +140,8 @@ describe('Cross-platform translator (Step 2B)', () => {
     }
   });
 
-  it('Nginx -> Netlify: preserves /:splat on proxy_pass location blocks', () => {
-    const parsed = parseConfig(
+  it('Nginx -> Netlify: preserves location prefix on bare proxy_pass and strips on trailing-slash proxy_pass', () => {
+    const bareParsed = parseConfig(
       'nginx',
       [
         'server {',
@@ -151,8 +151,21 @@ describe('Cross-platform translator (Step 2B)', () => {
         '}',
       ].join('\n'),
     );
-    const res = translateConfig(parsed.rules, 'nginx', 'netlify');
-    expect(res.output).toContain('/api/*  https://api.routetrace.dev/:splat  200');
+    const bareRes = translateConfig(bareParsed.rules, 'nginx', 'netlify');
+    expect(bareRes.output).toContain('/api/*  https://api.routetrace.dev/api/:splat  200');
+
+    const slashParsed = parseConfig(
+      'nginx',
+      [
+        'server {',
+        '  location /api/ {',
+        '    proxy_pass https://api.routetrace.dev/;',
+        '  }',
+        '}',
+      ].join('\n'),
+    );
+    const slashRes = translateConfig(slashParsed.rules, 'nginx', 'netlify');
+    expect(slashRes.output).toContain('/api/*  https://api.routetrace.dev/:splat  200');
   });
 
   it('Nginx -> Netlify: translates simple splat regex to /* and :splat', () => {

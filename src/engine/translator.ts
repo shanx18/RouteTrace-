@@ -221,7 +221,7 @@ function translateRegexToNetlify(
   if (relaxedConstraints.length > 0) {
     note = `Regex constraint(s) (${relaxedConstraints.join(', ')}) on line ${line} are relaxed to named parameter(s) in Netlify _redirects.`;
   } else if (usedSplat) {
-    note = 'Converted regex capture (.*) to netlify wildcard syntax.';
+    note = `Converted regex capture (.*) on line ${line} to Netlify wildcard syntax.`;
   }
 
   return { pattern: outPattern, destination: outDest, lossy, note };
@@ -274,7 +274,13 @@ function convertSourcePattern(source: string, from: Platform, to: Platform, isRe
   return { pattern, lossy, note };
 }
 
-function convertDestination(dest: string, source: string, from: Platform, to: Platform): string {
+function convertDestination(
+  dest: string,
+  source: string,
+  from: Platform,
+  to: Platform,
+  isRegex?: boolean,
+): string {
   let out = dest;
 
   if (to === 'netlify') {
@@ -283,7 +289,9 @@ function convertDestination(dest: string, source: string, from: Platform, to: Pl
       out = out.replace(/\$1/g, ':splat');
     }
   } else if (to === 'vercel' || to === 'nextjs') {
-    if (source.includes('*') && !/:[A-Za-z_]/.test(source)) {
+    if (isRegex && from === 'nginx') {
+      out = out.replace(/\$1/g, ':path*');
+    } else if (source.includes('*') && !/:[A-Za-z_]/.test(source)) {
       out = out.replace(/:splat/g, ':splat*').replace(/\$1/g, ':splat*');
     } else if (from === 'nginx') {
       out = out.replace(/\$1/g, ':path*');
@@ -389,7 +397,7 @@ export function translateConfig(
       lossyCount++;
       if (srcConv.note) addNote(srcConv.note);
     }
-    let dest = convertDestination(r.destination, r.source, sourcePlatform, targetPlatform);
+    let dest = convertDestination(r.destination, r.source, sourcePlatform, targetPlatform, r.isRegex);
     let pattern = srcConv.pattern;
     let force = r.force;
 
@@ -405,7 +413,20 @@ export function translateConfig(
         pattern = `${pattern}*`;
       }
       if (!/:splat|:param\d+|\$\d/.test(dest)) {
-        dest = `${dest.replace(/\/+$/, '')}/:splat`;
+        const schemeEnd = dest.indexOf('://') + 3;
+        const hasPathOrSlash = dest.indexOf('/', schemeEnd) !== -1;
+        if (!hasPathOrSlash) {
+          const prefix = pattern.replace(/\/?\*$/, '').replace(/\/+$/, '');
+          dest = `${dest}${prefix}/:splat`;
+          addNote(
+            `Line ${r.line}: Preserved Nginx location prefix "${prefix || '/'}" on bare \`proxy_pass\` destination for Netlify wildcard forwarding.`,
+          );
+        } else {
+          dest = `${dest.replace(/\/+$/, '')}/:splat`;
+          addNote(
+            `Line ${r.line}: Appended \`/:splat\` to Nginx \`proxy_pass\` destination for Netlify wildcard forwarding.`,
+          );
+        }
       }
     }
 
@@ -416,6 +437,11 @@ export function translateConfig(
         lossyCount++;
         addNote(
           'Next.js `beforeFiles` rewrite overrides static assets (emitted as `200!`). Note that `beforeFiles` / `afterFiles` / `fallback` rewrite phase semantics differ on Netlify `_redirects`.',
+        );
+      } else if (r.flags?.includes('afterFiles')) {
+        lossyCount++;
+        addNote(
+          'Next.js `afterFiles` rewrite runs after static files/pages and before dynamic routes — `beforeFiles` / `afterFiles` / `fallback` rewrite phase semantics differ on Netlify `_redirects`.',
         );
       } else if (r.flags?.includes('fallback')) {
         lossyCount++;
@@ -518,13 +544,17 @@ export function translateConfig(
         } else if (r.statusCode === 301) {
           props.push(`        permanent: true,`);
           lossyCount++;
-          addNote('Next.js `permanent: true/false` emits HTTP 308/307 instead of 301/302. Use an explicit `statusCode` (or middleware) if exact 301/302 codes are required.');
+          addNote(
+            `Line ${r.line}: Next.js \`permanent: true\` emits HTTP 308 instead of 301 (\`permanent\` maps to 308/307 instead of 301/302). Use an explicit \`statusCode\` (or middleware) if exact 301 is required.`,
+          );
         } else if (r.statusCode === 307) {
           props.push(`        permanent: false,`);
         } else if (r.statusCode === 302) {
           props.push(`        permanent: false,`);
           lossyCount++;
-          addNote('Next.js `permanent: true/false` emits HTTP 308/307 instead of 301/302. Use an explicit `statusCode` (or middleware) if exact 301/302 codes are required.');
+          addNote(
+            `Line ${r.line}: Next.js \`permanent: false\` emits HTTP 307 instead of 302 (\`permanent\` maps to 308/307 instead of 301/302). Use an explicit \`statusCode\` (or middleware) if exact 302 is required.`,
+          );
         } else {
           props.push(`        statusCode: ${r.statusCode},`);
         }
@@ -567,7 +597,8 @@ export default nextConfig;`;
     if (r.kind === 'redirect') {
       const flag = r.statusCode === 301 || r.statusCode === 308 ? 'permanent' : 'redirect';
       if (r.statusCode === 307 || r.statusCode === 308) {
-        addNote(`Nginx rewrite uses 301/302; mapped HTTP ${r.statusCode} to \`${flag}\`.`);
+        lossyCount++;
+        addNote(`Nginx rewrite uses 301/302; mapped HTTP ${r.statusCode} on line ${r.line} to \`${flag}\`.`);
       }
       rewriteDirectives.push(`  rewrite ${r.source} ${r.destination} ${flag};`);
       continue;
@@ -594,7 +625,11 @@ export default nextConfig;`;
     }
 
     // SPA catch-all 200 rewrite (never emit server-level rewrite ^/(.*)$ /index.html break;!)
-    const isCatchAll = r.source === '^/(.*)$' || r.source === '^.*$' || r.source === '/*';
+    const isCatchAll =
+      r.source === '^/(.*)$' ||
+      r.source === '^.*$' ||
+      r.source === '/*' ||
+      r.source === '/(.*)';
     if (isCatchAll) {
       const fallbackTarget = r.destination.startsWith('/') ? r.destination : `/${r.destination}`;
       spaFallbacks.push(`  location / {\n    try_files $uri $uri/ ${fallbackTarget};\n  }`);
@@ -604,15 +639,18 @@ export default nextConfig;`;
     rewriteDirectives.push(`  rewrite ${r.source} ${r.destination} break;`);
   }
 
-  const sections = [...rewriteDirectives, ...locationBlocks, ...spaFallbacks];
+  const sections: string[] = [];
+  if (rewriteDirectives.length > 0) {
+    sections.push(rewriteDirectives.join('\n'));
+  }
+  sections.push(...locationBlocks, ...spaFallbacks);
 
+  const body = sections.length > 0 ? `\n${sections.join('\n\n')}\n` : '';
   const output = `# Translated from ${sourcePlatform} by RouteTrace
 server {
   listen 80;
   server_name example.com;
-
-${sections.join('\n\n')}
-}`;
+${body}}`;
 
   return { sourcePlatform, targetPlatform, output, notes, lossyCount };
 }

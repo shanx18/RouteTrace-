@@ -2,7 +2,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-serif-accent: "Instrument Serif", "Newsreader", "Playfair Display", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --color-obsidian: #000000;
@@ -12,19 +13,20 @@
 
 :root {
   color-scheme: light;
+  --font-serif-accent: "Instrument Serif", "Newsreader", "Playfair Display", Georgia, serif;
 
-  /* DESIGN.md Light Mode (Default — Pure White) */
+  /* Light Mode (Default — Pure White) */
   --bg-canvas: #ffffff;
-  --bg-subtle: #f9fafb;
+  --bg-subtle: #f4f4f5;
   --bg-elevated: #ffffff;
-  --border-hairline: #e5e7eb;
-  --border-strong: #d1d5db;
+  --border-hairline: #e4e4e7;
+  --border-strong: #d4d4d8;
   --text-primary: #09090b;
   --text-secondary: #52525b;
   --text-muted: #71717a;
 
   /* Semantic Status Colors (Light) */
-  --brand-primary: #18181b;
+  --brand-primary: #09090b;
   --brand-primary-tint: #f4f4f5;
   --status-ok: #15803d;
   --status-ok-bg: #f0fdf4;
@@ -47,7 +49,7 @@
   --rt-subtle: var(--text-muted);
 
   --rt-accent: var(--brand-primary);
-  --rt-accent-glow: rgba(24, 24, 27, 0.06);
+  --rt-accent-glow: rgba(9, 9, 11, 0.05);
   --rt-accent-border: var(--border-strong);
 
   --rt-emerald: var(--status-ok);
@@ -61,26 +63,26 @@
 
   --rt-scrollbar-thumb: rgba(113, 113, 122, 0.28);
   --rt-scrollbar-thumb-hover: rgba(82, 82, 91, 0.48);
-  --rt-focus-ring: rgba(24, 24, 27, 0.28);
-  --rt-shadow-popover: 0 12px 32px -12px rgba(9, 9, 11, 0.14), 0 0 0 1px var(--border-hairline);
+  --rt-focus-ring: rgba(9, 9, 11, 0.26);
+  --rt-shadow-popover: 0 20px 50px -16px rgba(9, 9, 11, 0.16), 0 0 0 1px var(--border-hairline);
 }
 
 .dark {
   color-scheme: dark;
 
-  /* DESIGN.md Dark Mode (Pure Black) */
+  /* Dark Mode (Pure OLED Black) */
   --bg-canvas: #000000;
-  --bg-subtle: #0a0a0b;
-  --bg-elevated: #111113;
+  --bg-subtle: #0c0c0e;
+  --bg-elevated: #000000;
   --border-hairline: #1f1f23;
-  --border-strong: #27272a;
+  --border-strong: #2c2c31;
   --text-primary: #fafafa;
   --text-secondary: #a1a1aa;
   --text-muted: #71717a;
 
   /* Semantic Status Colors (Dark) */
   --brand-primary: #ffffff;
-  --brand-primary-tint: #18181b;
+  --brand-primary-tint: #141416;
   --status-ok: #4ade80;
   --status-ok-bg: #052e16;
   --status-warn: #fbbf24;
@@ -102,7 +104,7 @@
   --rt-subtle: var(--text-muted);
 
   --rt-accent: var(--brand-primary);
-  --rt-accent-glow: rgba(255, 255, 255, 0.08);
+  --rt-accent-glow: rgba(255, 255, 255, 0.07);
   --rt-accent-border: var(--border-strong);
 
   --rt-emerald: var(--status-ok);
@@ -116,8 +118,8 @@
 
   --rt-scrollbar-thumb: rgba(161, 161, 170, 0.22);
   --rt-scrollbar-thumb-hover: rgba(161, 161, 170, 0.4);
-  --rt-focus-ring: rgba(250, 250, 250, 0.3);
-  --rt-shadow-popover: 0 18px 48px -16px rgba(0, 0, 0, 0.9), 0 0 0 1px var(--border-strong);
+  --rt-focus-ring: rgba(250, 250, 250, 0.32);
+  --rt-shadow-popover: 0 24px 60px -16px rgba(0, 0, 0, 0.95), 0 0 0 1px var(--border-strong);
 }
 
 @layer base {
@@ -152,7 +154,7 @@
 
   *:focus-visible {
     outline: 2px solid var(--rt-focus-ring);
-    outline-offset: 1px;
+    outline-offset: 2px;
   }
 }
 
@@ -183,7 +185,7 @@
 }
 
 /* ============================================================================
-   Flat, Razor-Sharp Surfaces (DESIGN.md — Pure #FFFFFF Light / #000000 Dark)
+   Flat, Tactile Apple iOS + Clienter Surfaces (#FFFFFF Light / #000000 Dark)
    ============================================================================ */
 
 .rt-panel {
@@ -192,14 +194,19 @@
 }
 
 .rt-popover {
-  background-color: var(--bg-elevated);
+  background-color: var(--bg-canvas);
   border: 1px solid var(--border-hairline);
   box-shadow: var(--rt-shadow-popover);
 }
 
+.dark .rt-popover {
+  background-color: #000000;
+  border-color: var(--border-strong);
+}
+
 .rt-focus-glow:focus-within {
   border-color: var(--border-strong);
-  box-shadow: 0 0 0 2px var(--rt-accent-glow);
+  box-shadow: 0 0 0 3px var(--rt-accent-glow);
 }
 
 /* Flat structural chrome: navbar, toolbars, tab strips, editor header/footer */
@@ -221,26 +228,32 @@
 
 /* Crisp flat active pill inside segmented controls */
 .lg-active-lens {
-  background-color: var(--bg-elevated);
+  background-color: #ffffff;
   border: 1px solid var(--border-hairline);
-  box-shadow: 0 1px 2px rgba(9, 9, 11, 0.05);
+  box-shadow: 0 1px 2px rgba(9, 9, 11, 0.06);
 }
 
 .dark .lg-active-lens {
-  background-color: var(--bg-elevated);
+  background-color: #000000;
   border: 1px solid var(--border-strong);
   box-shadow: none;
 }
 
-/* Primary action button */
+/* Primary action button (tactile Apple/Clienter pill) */
 .rt-btn-primary {
-  background-color: #18181b;
+  background-color: #09090b;
   color: #ffffff;
-  border: 1px solid #18181b;
+  border: 1px solid #09090b;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 100ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .rt-btn-primary:hover {
   background-color: #27272a;
+  border-color: #27272a;
+}
+
+.rt-btn-primary:active {
+  transform: scale(0.98);
 }
 
 .dark .rt-btn-primary {
@@ -251,6 +264,31 @@
 
 .dark .rt-btn-primary:hover {
   background-color: #e4e4e7;
+  border-color: #e4e4e7;
+}
+
+/* Secondary tactile control button */
+.rt-btn-secondary {
+  background-color: var(--bg-canvas);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-hairline);
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rt-btn-secondary:hover {
+  background-color: var(--bg-subtle);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.rt-btn-secondary:active {
+  transform: scale(0.98);
+}
+
+.rt-btn-secondary[data-active="true"] {
+  background-color: var(--bg-subtle);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
 }
 
 /* High-contrast reading well for code, URLs, and diffs */
@@ -261,12 +299,55 @@
 
 /* Clean flat modal panel */
 .lg-modal {
-  background-color: var(--bg-elevated);
+  background-color: var(--bg-canvas);
   border: 1px solid var(--border-hairline);
   box-shadow: var(--rt-shadow-popover);
 }
 
+.dark .lg-modal {
+  background-color: #000000;
+  border-color: var(--border-strong);
+}
+
+/* Editorial italic serif accent strictly for 1-2 emphasis words per Intro heading */
+.rt-serif-accent {
+  font-family: var(--font-serif-accent);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+/* Clienter Option A Warm Orange surface (Intro Hero & Bottom CTA cards only) */
+.rt-hero-gradient {
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 55%, #c2410c 100%);
+}
+
+/* Smooth infinite problem-pill marquee on Intro page */
+@keyframes rt-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.rt-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: rt-marquee 32s linear infinite;
+}
+
+.rt-marquee-wrapper:hover .rt-marquee-track {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .rt-marquee-track {
+    animation: none !important;
+    transform: none !important;
+  }
+
   *,
   *::before,
   *::after {
@@ -283,7 +364,7 @@
   --xy-node-color: var(--text-primary);
   --xy-node-background-color: transparent;
   --xy-node-border: 1px solid var(--border-hairline);
-  --xy-controls-button-background-color: var(--bg-elevated);
+  --xy-controls-button-background-color: var(--bg-canvas);
   --xy-controls-button-background-color-hover: var(--bg-subtle);
   --xy-controls-button-color: var(--text-secondary);
   --xy-controls-button-color-hover: var(--text-primary);
@@ -291,35 +372,39 @@
   --xy-controls-box-shadow: none;
   --xy-minimap-background-color: var(--bg-canvas);
   --xy-minimap-mask-background-color: rgba(255, 255, 255, 0.8);
-  --xy-minimap-node-background-color: #d1d5db;
+  --xy-minimap-node-background-color: #d4d4d8;
   --xy-edge-label-background-color: var(--bg-canvas);
   --xy-edge-label-color: var(--text-primary);
 }
 
 .dark .react-flow {
-  --xy-minimap-mask-background-color: rgba(0, 0, 0, 0.84);
+  --xy-minimap-mask-background-color: rgba(0, 0, 0, 0.86);
   --xy-minimap-node-background-color: #27272a;
 }
 
 .react-flow__controls {
   border: 1px solid var(--border-hairline);
-  border-radius: 8px;
+  border-radius: 9999px;
   overflow: hidden;
   box-shadow: none !important;
 }
 
 .react-flow__controls-button {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border-bottom-color: var(--border-hairline) !important;
-  background-color: var(--bg-elevated) !important;
+  background-color: var(--bg-canvas) !important;
   color: var(--text-secondary) !important;
-  transition: background-color 120ms ease, color 120ms ease;
+  transition: background-color 140ms ease, color 140ms ease, transform 100ms ease;
 }
 
 .react-flow__controls-button:hover {
   background-color: var(--bg-subtle) !important;
   color: var(--text-primary) !important;
+}
+
+.react-flow__controls-button:active {
+  transform: scale(0.95);
 }
 
 .react-flow__controls-button:last-child {
@@ -343,4 +428,77 @@
 
 .react-flow__edge-path {
   stroke-linecap: round;
+}
+
+/* Clean multi-page PDF printing for Migration Safety Report (zero editor/navbar chrome) */
+@media print {
+  :root,
+  .dark {
+    color-scheme: light !important;
+    --bg-canvas: #ffffff !important;
+    --bg-subtle: #f4f4f5 !important;
+    --bg-elevated: #ffffff !important;
+    --border-hairline: #d4d4d8 !important;
+    --border-strong: #a1a1aa !important;
+    --text-primary: #09090b !important;
+    --text-secondary: #3f3f46 !important;
+    --text-muted: #52525b !important;
+    --status-ok: #15803d !important;
+    --status-ok-bg: #f0fdf4 !important;
+    --status-warn: #b45309 !important;
+    --status-warn-bg: #fffbeb !important;
+    --status-err: #b91c1c !important;
+    --status-err-bg: #fef2f2 !important;
+    --status-info: #1d4ed8 !important;
+    --status-info-bg: #eff6ff !important;
+  }
+
+  html,
+  body,
+  #root,
+  .rt-print-shell,
+  .rt-print-shell main,
+  .rt-print-shell [data-workspace],
+  .rt-print-shell .rt-print-tab-body,
+  .rt-print-shell [data-safety-report-panel] {
+    background: #ffffff !important;
+    color: #000000 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    display: block !important;
+    position: static !important;
+    padding: 0 !important;
+  }
+
+  .rt-print-hide,
+  .rt-print-shell > header,
+  .rt-print-shell [data-workspace] > section,
+  .rt-print-shell [data-workspace] > [role="separator"],
+  .rt-print-shell main > :not(.rt-print-tab-body) {
+    display: none !important;
+  }
+
+  [data-safety-report-printable] {
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  [data-safety-report-printable] section,
+  [data-safety-report-printable] li,
+  [data-safety-report-printable] tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  [data-safety-report-printable] .rt-print-hide {
+    display: none !important;
+  }
 }
